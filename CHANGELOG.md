@@ -16,6 +16,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 - Filled buckets were not emptied into cauldrons that are not empty like vanilla buckets (#112)
 - Buckets with powder snow or milk picked up sulfur cubes (#113)
 - Filling and emptying buckets did not count the "used" statistic of the bucket (#115)
+- Dispensers spawned the entity of a bucket with fluid and entity also when the fluid could not be placed (e.g. in front of a solid block), now the bucket is dropped like vanilla
 
 ## [26.3-5.3.0.1] - 2026-10-01
 ### Fixed

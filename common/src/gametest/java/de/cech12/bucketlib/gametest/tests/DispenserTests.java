@@ -39,6 +39,7 @@ public final class DispenserTests {
         tests.add("dispenser/picks_up_powder_snow_with_stacked_buckets", DispenserTests::picksUpPowderSnowWithStackedBuckets);
         tests.add("dispenser/places_powder_snow", DispenserTests::placesPowderSnow);
         tests.add("dispenser/places_salmon_with_water", DispenserTests::placesSalmonWithWater);
+        tests.add("dispenser/drops_salmon_bucket_in_front_of_a_block", DispenserTests::dropsSalmonBucketInFrontOfABlock);
         tests.add("dispenser/places_sulfur_cube", DispenserTests::placesSulfurCube);
         tests.add("dispenser/does_not_pick_up_denied_contents", DispenserTests::doesNotPickUpDeniedContents);
         tests.add("dispenser/drops_unusable_buckets_like_vanilla", DispenserTests::dropsUnusableBucketsLikeVanilla);
@@ -147,6 +148,23 @@ public final class DispenserTests {
             Salmon salmon = helper.findOneEntity(EntityTypes.SALMON);
             helper.assertTrue(salmon.fromBucket(), "salmon is not marked as from a bucket");
             helper.assertTrue(BucketLibUtil.isEmpty(dispenser.getItem(0)), "dispenser bucket is not empty: " + TestUtils.describe(dispenser.getItem(0)));
+        });
+    }
+
+    /**
+     * Like vanilla, a bucket with water and an entity in front of a solid block is dropped with the entity inside, the
+     * entity is not spawned inside the block.
+     */
+    public static void dropsSalmonBucketInFrontOfABlock(GameTestHelper helper) {
+        helper.setBlock(TARGET, Blocks.STONE);
+        DispenserBlockEntity dispenser = dispense(helper, TestUtils.withEntity(TestBuckets.TEST_BUCKET, Fluids.WATER, EntityTypes.SALMON));
+        helper.runAfterDelay(5, () -> {
+            helper.assertEntityNotPresent(EntityTypes.SALMON);
+            helper.assertTrue(dispenser.getItem(0).isEmpty(), "salmon bucket was not dropped: " + TestUtils.describe(dispenser.getItem(0)));
+            boolean dropped = helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.getBounds()).stream().map(ItemEntity::getItem)
+                    .anyMatch(item -> BucketLibUtil.getEntityType(item) == EntityTypes.SALMON && BucketLibUtil.getFluid(item) == Fluids.WATER);
+            helper.assertTrue(dropped, "no salmon bucket with water was dropped");
+            helper.succeed();
         });
     }
 

@@ -76,7 +76,7 @@ All test names are relative to `bucketlib:`. Every test runs on Fabric and NeoFo
 | Contents | `content/*` | adding/removing fluid, milk, entity, block, storage format (compatibility), unknown/invalid ids, item names, item stack templates |
 | World interaction | `fluid/*`, `cauldron/*`, `block/*` | picking up and placing fluids (waterlogging, replaceable blocks, nether), cauldrons, powder snow, creative mode, cracking |
 | Entities and milk | `entity/*`, `milk/*` | fish, axolotl, tadpole, sulfur cube, entity data, axolotl/nautilus feeding and taming, milking, drinking |
-| Dispenser | `dispenser/*` | picking up/placing fluids, powder snow and entities, stacked buckets, full dispenser |
+| Dispenser | `dispenser/*` | picking up/placing fluids, powder snow and entities, stacked buckets, full dispenser, unusable buckets are dropped (also with an entity) |
 | Durability, Infinity, temperature | `durability/*`, `infinity/*`, `temperature/*` | damage per use, breaking, config changes, Unbreaking, Infinity config and effects, burning/freezing holders |
 | Furnace | `furnace/*` | burn times, remainders, wet sponge, hoppers, fuel slot |
 | Fluid API | `fluid_api/*` | other mods reading, filling and draining buckets through the loader API |

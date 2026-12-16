@@ -2,6 +2,7 @@ package de.cech12.bucketlib.item;
 
 import de.cech12.bucketlib.api.item.UniversalBucketItem;
 import de.cech12.bucketlib.platform.Services;
+import de.cech12.bucketlib.platform.services.IFluidHelper;
 import de.cech12.bucketlib.util.BucketLibUtil;
 import de.cech12.bucketlib.util.RegistryUtil;
 import net.minecraft.core.BlockPos;
@@ -93,10 +94,22 @@ public class UniversalBucketDispenseBehaviour extends DefaultDispenseItemBehavio
             //place entity
             if (BucketLibUtil.containsFluid(stack)) {
                 //fluid can only be placed correctly if the entity is not inside
-                ItemStack stackWithoutEntity = BucketLibUtil.removeEntityData(stack.copy(), level, null, false);
-                ItemStack fluidResult = Services.FLUID.dispenseFluidContainer(source, stackWithoutEntity);
+                ItemStack stackWithoutEntity = BucketLibUtil.removeEntityData(stack.copyWithCount(1), level, null, false);
+                IFluidHelper.FluidInteractionResult result = Services.FLUID.tryPlaceFluid(stackWithoutEntity, null, level, null, placePosition);
+                if (!result.success()) {
+                    //like vanilla, a bucket whose fluid cannot be placed is dropped with the entity inside
+                    return super.execute(source, stack);
+                }
                 bucketItem.spawnEntityFromBucket(null, source.level(), stack, placePosition, false);
-                return fluidResult;
+                if (stack.getCount() == 1) {
+                    return result.stack();
+                }
+                if (!(source.blockEntity()).insertItem(result.stack()).isEmpty()) {
+                    this.dispenseBehavior.dispense(source, result.stack());
+                }
+                ItemStack stackCopy = stack.copy();
+                stackCopy.shrink(1);
+                return stackCopy;
             } else {
                 return bucketItem.spawnEntityFromBucket(null, source.level(), stack, placePosition, true);
             }
