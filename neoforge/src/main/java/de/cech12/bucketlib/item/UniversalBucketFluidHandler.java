@@ -66,6 +66,10 @@ public class UniversalBucketFluidHandler extends ItemAccessFluidHandler {
         if (validItem instanceof UniversalBucketItem bucketItem && resource.getFluid() != Fluids.EMPTY && !bucketItem.canHoldFluid(resource.getFluid())) {
             return false;
         }
+        //buckets that cannot milk entities cannot hold milk (like milking, the creative tab and the milk recipes)
+        if (validItem instanceof UniversalBucketItem bucketItem && !bucketItem.canMilkEntities() && NeoForgeMod.MILK.isBound() && resource.getFluid().isSame(NeoForgeMod.MILK.get())) {
+            return false;
+        }
         //only fill the bucket, if there is no entity in the bucket
         if (BucketLibUtil.containsEntityType(itemAccess.getResource())) {
             return false;

@@ -11,7 +11,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 - Infinity buckets with water and an entity kept the entity as crafting remainder (the entity was duplicated) (#114)
 - Creative tab listed a milk bucket also for buckets that cannot milk (#92)
 - Invalid content ids (e.g. from commands) crashed the game when reading the block/entity or the item name (#93)
-- Buckets filled with the milk fluid through the fluid API were no drinkable milk buckets (NeoForge) (#94)
+- Buckets filled with the milk fluid through the fluid API were no drinkable milk buckets (NeoForge) (#94), buckets that cannot milk cannot be filled with the milk fluid anymore
 - Burning/freezing block lists created with `List.of` crashed the inventory tick of buckets (#105)
 - `BucketLibUtil.containsFluid` and `BucketLibUtil.isEmpty` threw for empty stacks (NeoForge) (#107)
 
