@@ -2,10 +2,9 @@ package de.cech12.bucketlib.api.crafting;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import de.cech12.bucketlib.BucketLibMod;
 import de.cech12.bucketlib.api.BucketLib;
-import de.cech12.bucketlib.platform.Services;
 import de.cech12.bucketlib.util.BucketLibUtil;
+import de.cech12.bucketlib.util.IngredientUtil;
 import net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredient;
 import net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredientSerializer;
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
@@ -21,13 +20,11 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -95,33 +92,7 @@ public class FluidIngredient implements CustomIngredient {
     @Override
     public Stream<Holder<Item>> items() {
         if (this.matchingStacks == null) {
-            this.matchingStacks = new ArrayList<>();
-            List<Fluid> fluids = new ArrayList<>();
-            if (this.tag != null) {
-                BuiltInRegistries.FLUID.getTagOrEmpty(this.tag).forEach(fluid -> fluids.add(fluid.value()));
-            } else if (this.fluid != null) {
-                fluids.add(this.fluid);
-            }
-            for (Fluid fluid : fluids) {
-                //vanilla bucket
-                Item bucketItem;
-                try {
-                    bucketItem = fluid.getBucket();
-                } catch (IllegalArgumentException ex) {
-                    continue; //incompatible fluid (e.g. "noBucket" fluids of Registrate), logged by UniversalBucketItem.canHoldFluid
-                }
-                if (!(bucketItem instanceof BucketItem) || Services.BUCKET.getFluidOfBucketItem((BucketItem) bucketItem) != fluid) {
-                    continue; //skip fluids that have no vanilla bucket
-                }
-                this.matchingStacks.add(Holder.direct(bucketItem));
-                //bucket lib buckets
-                BucketLibMod.getRegisteredBuckets().forEach(universalBucketItem -> {
-                    if (universalBucketItem.canHoldFluid(fluid)) {
-                        //this.matchingStacks.add(BucketLibUtil.addFluid(new ItemStack(universalBucketItem), fluid));
-                        this.matchingStacks.add(Holder.direct(universalBucketItem));
-                    }
-                });
-            }
+            this.matchingStacks = IngredientUtil.getFluidItems(this.fluid, this.tag);
         }
         return this.matchingStacks.stream();
     }

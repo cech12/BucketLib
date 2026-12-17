@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import de.cech12.bucketlib.BucketLibMod;
 import de.cech12.bucketlib.util.BucketLibUtil;
+import de.cech12.bucketlib.util.IngredientUtil;
 import de.cech12.bucketlib.util.RegistryUtil;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
@@ -47,32 +48,7 @@ public class EntityIngredient implements ICustomIngredient {
 
     @Override
     public boolean test(@NotNull ItemStack itemStack) {
-        if (itemStack.isEmpty()) {
-            return false;
-        }
-        List<RegistryUtil.BucketEntity> bucketEntities;
-        if (this.entityType != null) {
-            RegistryUtil.BucketEntity bucketEntity = RegistryUtil.getBucketEntity(this.entityType);
-            if (bucketEntity == null) {
-                return false;
-            }
-            bucketEntities = List.of(bucketEntity);
-        } else if (this.tag != null) {
-            bucketEntities = RegistryUtil.getBucketEntities().stream().filter(bucketBlock -> bucketBlock.entityType().builtInRegistryHolder().is(this.tag)).toList();
-        } else {
-            //unknown entity id (e.g. of a removed mod)
-            return false;
-        }
-        if (bucketEntities.isEmpty()) {
-            return false;
-        }
-        //every entityType of a tag matches, not only the first one
-        for (RegistryUtil.BucketEntity bucketEntity : bucketEntities) {
-            if (itemStack.getItem() == bucketEntity.bucketItem() || BucketLibUtil.getEntityType(itemStack) == bucketEntity.entityType()) {
-                return true;
-            }
-        }
-        return false;
+        return IngredientUtil.matchesEntity(itemStack, this.entityType, this.tag);
     }
 
     @Override

@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import de.cech12.bucketlib.BucketLibMod;
 import de.cech12.bucketlib.util.BucketLibUtil;
+import de.cech12.bucketlib.util.IngredientUtil;
 import de.cech12.bucketlib.util.RegistryUtil;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -46,32 +47,7 @@ public class BlockIngredient implements ICustomIngredient {
 
     @Override
     public boolean test(@NotNull ItemStack itemStack) {
-        if (itemStack.isEmpty()) {
-            return false;
-        }
-        List<RegistryUtil.BucketBlock> bucketBlocks;
-        if (this.block != null) {
-            RegistryUtil.BucketBlock bucketBlock = RegistryUtil.getBucketBlock(this.block);
-            if (bucketBlock == null) {
-                return false;
-            }
-            bucketBlocks = List.of(bucketBlock);
-        } else if (this.tag != null) {
-            bucketBlocks = RegistryUtil.getBucketBlocks().stream().filter(bucketBlock -> bucketBlock.block().defaultBlockState().is(this.tag)).toList();
-        } else {
-            //unknown block id (e.g. of a removed mod)
-            return false;
-        }
-        if (bucketBlocks.isEmpty()) {
-            return false;
-        }
-        //every block of a tag matches, not only the first one
-        for (RegistryUtil.BucketBlock bucketBlock : bucketBlocks) {
-            if (itemStack.getItem() == bucketBlock.bucketItem() || BucketLibUtil.getBlock(itemStack) == bucketBlock.block()) {
-                return true;
-            }
-        }
-        return false;
+        return IngredientUtil.matchesBlock(itemStack, this.block, this.tag);
     }
 
     @Override

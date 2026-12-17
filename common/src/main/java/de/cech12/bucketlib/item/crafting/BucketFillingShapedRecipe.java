@@ -2,8 +2,6 @@ package de.cech12.bucketlib.item.crafting;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import de.cech12.bucketlib.api.item.UniversalBucketItem;
-import de.cech12.bucketlib.util.BucketLibUtil;
 import de.cech12.bucketlib.util.RegistryUtil;
 import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -59,7 +57,7 @@ public class BucketFillingShapedRecipe extends ShapedRecipe {
     private final Holder<EntityType<?>> entityType;
 
     public BucketFillingShapedRecipe(Recipe.CommonInfo commonInfo, CraftingRecipe.CraftingBookInfo bookInfo, ShapedRecipePattern pattern, BucketFillingType fillingType, Optional<Holder<Fluid>> fluid, Optional<Holder<Block>> block, Optional<Holder<EntityType<?>>> entityType) {
-        super(commonInfo, bookInfo, pattern, ItemStackTemplate.fromNonEmptyStack(getAssembledBucket(fillingType, fluid.orElse(null), block.orElse(null), entityType.orElse(null), pattern.ingredients().stream().filter(Optional::isPresent).map(ingredient -> ingredient.get().items().map(itemHolder -> new ItemStack(itemHolder.value())).toList()).flatMap(List::stream).toList())));
+        super(commonInfo, bookInfo, pattern, ItemStackTemplate.fromNonEmptyStack(BucketFillingRecipeUtil.getAssembledBucket(new BucketFillingRecipeUtil.Content(fillingType, fluid.orElse(null), block.orElse(null), entityType.orElse(null)), pattern.ingredients().stream().filter(Optional::isPresent).map(ingredient -> ingredient.get().items().map(itemHolder -> new ItemStack(itemHolder.value())).toList()).flatMap(List::stream).toList())));
         this.commonInfo = commonInfo;
         this.bookInfo = bookInfo;
         this.pattern = pattern;
@@ -69,38 +67,8 @@ public class BucketFillingShapedRecipe extends ShapedRecipe {
         this.entityType = entityType.orElse(null);
     }
 
-    private static ItemStack getAffectedBucket(List<ItemStack> itemStacks) {
-        for (ItemStack stack : itemStacks) {
-            if (stack.getItem() instanceof UniversalBucketItem && BucketLibUtil.isEmpty(stack)) {
-                ItemStack bucket = stack.copy();
-                bucket.setCount(1);
-                return bucket;
-            }
-        }
-        return ItemStack.EMPTY;
-    }
-
-    private static ItemStack getAssembledBucket(BucketFillingType fillingType, Holder<Fluid> fluid, Holder<Block> block, Holder<EntityType<?>> entityType, List<ItemStack> itemStacks) {
-        //the first empty bucket that can hold the content (an ingredient may also list buckets that cannot hold it)
-        for (ItemStack stack : itemStacks) {
-            if (!(stack.getItem() instanceof UniversalBucketItem universalBucketItem) || !BucketLibUtil.isEmpty(stack)) {
-                continue;
-            }
-            ItemStack bucket = stack.copyWithCount(1);
-            if (fillingType == BucketFillingType.BLOCK && universalBucketItem.canHoldBlock(block.value())) {
-                return BucketLibUtil.addBlock(bucket, block.value());
-            } else if (fillingType == BucketFillingType.ENTITY && universalBucketItem.canHoldEntity(entityType.value()) && (fluid == null || universalBucketItem.canHoldFluid(fluid.value()))) {
-                if (fluid != null) {
-                    bucket = BucketLibUtil.addFluid(bucket, fluid.value());
-                }
-                return BucketLibUtil.addEntityType(bucket, entityType.value());
-            } else if (fillingType == BucketFillingType.FLUID && universalBucketItem.canHoldFluid(fluid.value())) {
-                return BucketLibUtil.addFluid(bucket, fluid.value());
-            } else if (fillingType == BucketFillingType.MILK && universalBucketItem.canMilkEntities()) {
-                return BucketLibUtil.addMilk(bucket);
-            }
-        }
-        return ItemStack.EMPTY;
+    private BucketFillingRecipeUtil.Content content() {
+        return new BucketFillingRecipeUtil.Content(this.fillingType, this.fluid, this.block, this.entityType);
     }
 
     /**
@@ -108,16 +76,7 @@ public class BucketFillingShapedRecipe extends ShapedRecipe {
      */
     @Override
     public boolean matches(@NotNull CraftingInput input, @NotNull Level level) {
-        ItemStack bucket = getAffectedBucket(input.items());
-        if (bucket == ItemStack.EMPTY) {
-            return false;
-        }
-        UniversalBucketItem universalBucketItem = ((UniversalBucketItem)bucket.getItem());
-        return super.matches(input, level)
-                && (this.fillingType != BucketFillingType.BLOCK || universalBucketItem.canHoldBlock(this.block.value()))
-                && (this.fillingType != BucketFillingType.ENTITY || (universalBucketItem.canHoldEntity(this.entityType.value()) && (this.fluid == null || universalBucketItem.canHoldFluid(this.fluid.value()))))
-                && (this.fillingType != BucketFillingType.FLUID || universalBucketItem.canHoldFluid(this.fluid.value()))
-                && (this.fillingType != BucketFillingType.MILK || universalBucketItem.canMilkEntities());
+        return BucketFillingRecipeUtil.matches(this.content(), input.items()) && super.matches(input, level);
     }
 
     /**
@@ -126,7 +85,7 @@ public class BucketFillingShapedRecipe extends ShapedRecipe {
     @Override
     @NotNull
     public ItemStack assemble(@NotNull CraftingInput input) {
-        return getAssembledBucket(this.fillingType, this.fluid, this.block, this.entityType, input.items());
+        return BucketFillingRecipeUtil.getAssembledBucket(this.content(), input.items());
     }
 
     @Override

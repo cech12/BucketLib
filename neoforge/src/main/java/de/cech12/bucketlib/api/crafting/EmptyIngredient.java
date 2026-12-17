@@ -2,21 +2,17 @@ package de.cech12.bucketlib.api.crafting;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import de.cech12.bucketlib.BucketLibMod;
-import de.cech12.bucketlib.api.item.UniversalBucketItem;
-import de.cech12.bucketlib.util.BucketLibUtil;
+import de.cech12.bucketlib.util.IngredientUtil;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.crafting.ICustomIngredient;
 import net.neoforged.neoforge.common.crafting.IngredientType;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -56,41 +52,14 @@ public class EmptyIngredient implements ICustomIngredient {
 
     @Override
     public boolean test(@NotNull ItemStack itemStack) {
-        if (itemStack.isEmpty()) {
-            return false;
-        }
-        if (this.itemId != null && this.item == null && this.tag == null) {
-            //unknown item (e.g. of a removed mod)
-            return false;
-        }
-        if (this.itemId == null && this.tag == null && itemStack.getItem() == Items.BUCKET) {
-            return true;
-        }
-        if (this.item != null && itemStack.getItem() == this.item
-                || this.tag != null && itemStack.is(this.tag)
-                || this.itemId == null && this.tag == null && itemStack.getItem() instanceof UniversalBucketItem) {
-            return BucketLibUtil.isEmpty(itemStack);
-        }
-        return false;
+        return IngredientUtil.matchesEmpty(itemStack, this.item, this.itemId, this.tag);
     }
 
     @Override
     @NotNull
     public Stream<Holder<Item>> items() {
         if (this.matchingStacks == null) {
-            ArrayList<Holder<Item>> stacks = new ArrayList<>();
-            if (this.itemId == null && this.tag == null) {
-                stacks.add(Holder.direct(Items.BUCKET));
-            }
-            BucketLibMod.getRegisteredBuckets().forEach(universalBucketItem -> {
-                Holder<Item> universalBucketItemStack = Holder.direct(universalBucketItem);
-                if (this.item != null && universalBucketItem == this.item
-                        || this.tag != null && universalBucketItem.builtInRegistryHolder().is(this.tag)
-                        || this.itemId == null && this.tag == null) {
-                    stacks.add(universalBucketItemStack);
-                }
-            });
-            this.matchingStacks = stacks.toArray(new Holder[0]);
+            this.matchingStacks = IngredientUtil.getEmptyItems(this.item, this.itemId, this.tag).toArray(new Holder[0]);
         }
         return Stream.of(this.matchingStacks);
     }
