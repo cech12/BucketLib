@@ -2,8 +2,6 @@ package de.cech12.bucketlib.gametest.tests;
 
 import de.cech12.bucketlib.gametest.BucketLibGameTests;
 import de.cech12.bucketlib.gametest.GameTestPlatform;
-import de.cech12.bucketlib.gametest.KnownIssues;
-import de.cech12.bucketlib.gametest.Platforms;
 import de.cech12.bucketlib.gametest.TestBuckets;
 import de.cech12.bucketlib.gametest.TestUtils;
 import de.cech12.bucketlib.platform.Services;
@@ -26,7 +24,6 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.material.Fluids;
 
 import java.util.List;
-import java.util.Set;
 
 /**
  * Milking cows, goats and mooshrooms and drinking milk like with a vanilla milk bucket.
@@ -47,6 +44,7 @@ public final class MilkTests {
         tests.add("milk/is_drunk_instead_of_placed", MilkTests::isDrunkInsteadOfPlaced);
         tests.add("milk/use_duration_and_animation", MilkTests::useDurationAndAnimation);
         tests.add("milk/milk_fluid_of_other_mods_can_be_drunk", MilkTests::milkFluidOfOtherModsCanBeDrunk);
+        tests.add("milk/milk_fluid_is_not_inserted_without_milking", MilkTests::milkFluidIsNotInsertedWithoutMilking);
     }
 
     /** Cows, goats and mooshrooms (tag bucketlib:milkable) can be milked, the entity is not changed. */
@@ -202,8 +200,25 @@ public final class MilkTests {
         }
         var transfer = GameTestPlatform.INSTANCE.insertFluid(TestUtils.bucket(TestBuckets.TEST_BUCKET), Services.FLUID.getMilkFluid(), 1000);
         TestUtils.assertEquals(helper, transfer.millibuckets(), 1000, "inserted milk");
-        KnownIssues.run(helper, "KI-3 bucket filled with the milk fluid by the fluid API is no milk bucket", Set.of(Platforms.NEOFORGE), () ->
-                helper.assertTrue(BucketLibUtil.containsMilk(transfer.result()), "bucket filled with the milk fluid is no milk bucket: " + TestUtils.describe(transfer.result())));
+        helper.assertTrue(BucketLibUtil.containsMilk(transfer.result()), "bucket filled with the milk fluid is no milk bucket: " + TestUtils.describe(transfer.result()));
+        helper.succeed();
+    }
+
+    /**
+     * NeoForge with enabled milk fluid: a bucket that cannot milk entities cannot be filled with the milk fluid through
+     * the fluid API (like milking, the creative tab and the milk recipes), other fluids still work.
+     */
+    public static void milkFluidIsNotInsertedWithoutMilking(GameTestHelper helper) {
+        if (!Services.FLUID.hasMilkFluid()) {
+            helper.succeed();
+            return;
+        }
+        var milk = GameTestPlatform.INSTANCE.insertFluid(TestUtils.bucket(TestBuckets.ANTI_MILK_BUCKET), Services.FLUID.getMilkFluid(), 1000);
+        TestUtils.assertEquals(helper, milk.millibuckets(), 0, "inserted milk into a bucket without milking");
+        helper.assertFalse(BucketLibUtil.containsMilk(milk.result()), "bucket without milking contains milk: " + TestUtils.describe(milk.result()));
+        var water = GameTestPlatform.INSTANCE.insertFluid(TestUtils.bucket(TestBuckets.ANTI_MILK_BUCKET), Fluids.WATER, 1000);
+        TestUtils.assertEquals(helper, water.millibuckets(), 1000, "inserted water into a bucket without milking");
+        helper.succeed();
     }
 
 }
