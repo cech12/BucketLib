@@ -26,17 +26,13 @@ public class EmptyIngredient implements CustomIngredient {
     protected Item item;
     protected TagKey<Item> tag;
     /** id of the item (also if the item is unknown, e.g. of a removed mod) */
-    private final Identifier itemId;
+    private Identifier itemId;
     private List<Holder<Item>> matchingStacks;
 
     public EmptyIngredient(Item item, TagKey<Item> tag) {
-        this(item, item != null ? BuiltInRegistries.ITEM.getKey(item) : null, tag);
-    }
-
-    private EmptyIngredient(Item item, Identifier itemId, TagKey<Item> tag) {
         this.item = item;
-        this.itemId = itemId;
         this.tag = tag;
+        this.itemId = item != null ? BuiltInRegistries.ITEM.getKey(item) : null;
     }
 
     public EmptyIngredient(Item item) {
@@ -52,7 +48,8 @@ public class EmptyIngredient implements CustomIngredient {
     }
 
     public EmptyIngredient(Optional<Identifier> itemOptional, Optional<TagKey<Item>> tagOptional) {
-        this(itemOptional.map(BuiltInRegistries.ITEM::get).filter(Optional::isPresent).map(reference -> reference.get().value()).orElse(null), itemOptional.orElse(null), tagOptional.orElse(null));
+        this(itemOptional.map(BuiltInRegistries.ITEM::get).filter(Optional::isPresent).map(reference -> reference.get().value()).orElse(null), tagOptional.orElse(null));
+        this.itemId = itemOptional.orElse(null);
     }
 
     @Override
