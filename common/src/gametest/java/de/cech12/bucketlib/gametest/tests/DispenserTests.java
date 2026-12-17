@@ -21,6 +21,8 @@ import net.minecraft.world.level.material.Fluids;
 
 import net.minecraft.world.level.block.SlabBlock;
 
+import java.util.List;
+
 /**
  * Dispensers use BucketLib buckets like vanilla buckets: picking up and placing fluids, blocks and entities.
  */
@@ -37,6 +39,8 @@ public final class DispenserTests {
         tests.add("dispenser/places_water", DispenserTests::placesWater);
         tests.add("dispenser/picks_up_powder_snow", DispenserTests::picksUpPowderSnow);
         tests.add("dispenser/picks_up_powder_snow_with_stacked_buckets", DispenserTests::picksUpPowderSnowWithStackedBuckets);
+        tests.add("dispenser/full_dispenser_dispenses_filled_buckets", DispenserTests::fullDispenserDispensesFilledBuckets);
+        tests.add("dispenser/drops_powder_snow_bucket_in_front_of_a_block", DispenserTests::dropsPowderSnowBucketInFrontOfABlock);
         tests.add("dispenser/places_powder_snow", DispenserTests::placesPowderSnow);
         tests.add("dispenser/places_salmon_with_water", DispenserTests::placesSalmonWithWater);
         tests.add("dispenser/drops_salmon_bucket_in_front_of_a_block", DispenserTests::dropsSalmonBucketInFrontOfABlock);
@@ -164,6 +168,44 @@ public final class DispenserTests {
             boolean dropped = helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.getBounds()).stream().map(ItemEntity::getItem)
                     .anyMatch(item -> BucketLibUtil.getEntityType(item) == EntityTypes.SALMON && BucketLibUtil.getFluid(item) == Fluids.WATER);
             helper.assertTrue(dropped, "no salmon bucket with water was dropped");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Like vanilla, a dispenser that has no space for the filled bucket (stacked empty buckets, all slots full)
+     * dispenses it (water and powder snow). The behaviour is called directly, because a full dispenser would choose a
+     * random slot.
+     */
+    public static void fullDispenserDispensesFilledBuckets(GameTestHelper helper) {
+        helper.setBlock(DISPENSER, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.SOUTH));
+        DispenserBlockEntity dispenser = helper.getBlockEntity(DISPENSER, DispenserBlockEntity.class);
+        for (int slot = 0; slot < dispenser.getContainerSize(); slot++) {
+            dispenser.setItem(slot, new ItemStack(Items.STICK, 64));
+        }
+        BlockSource source = new BlockSource(helper.getLevel(), helper.absolutePos(DISPENSER), helper.getBlockState(DISPENSER), dispenser);
+        for (var block : List.of(Blocks.WATER, Blocks.POWDER_SNOW)) {
+            helper.setBlock(TARGET, block);
+            ItemStack result = UniversalBucketDispenseBehaviour.getInstance().execute(source, TestUtils.bucket(TestBuckets.TEST_BUCKET).copyWithCount(2));
+            helper.assertBlockNotPresent(block, TARGET);
+            helper.assertTrue(result.getCount() == 1 && BucketLibUtil.isEmpty(result), "dispenser does not keep one empty bucket: " + TestUtils.describe(result));
+        }
+        List<ItemStack> dropped = helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.getBounds()).stream().map(ItemEntity::getItem).toList();
+        helper.assertTrue(dropped.stream().anyMatch(stack -> BucketLibUtil.getFluid(stack) == Fluids.WATER), "no water bucket was dispensed: " + dropped.stream().map(TestUtils::describe).toList());
+        helper.assertTrue(dropped.stream().anyMatch(stack -> BucketLibUtil.getBlock(stack) == Blocks.POWDER_SNOW), "no powder snow bucket was dispensed: " + dropped.stream().map(TestUtils::describe).toList());
+        helper.succeed();
+    }
+
+    /** Like vanilla, a powder snow bucket in front of a solid block is dropped with the powder snow inside. */
+    public static void dropsPowderSnowBucketInFrontOfABlock(GameTestHelper helper) {
+        helper.setBlock(TARGET, Blocks.STONE);
+        DispenserBlockEntity dispenser = dispense(helper, TestUtils.withBlock(TestBuckets.TEST_BUCKET, Blocks.POWDER_SNOW));
+        helper.runAfterDelay(5, () -> {
+            helper.assertBlockPresent(Blocks.STONE, TARGET);
+            helper.assertTrue(dispenser.getItem(0).isEmpty(), "powder snow bucket was not dropped: " + TestUtils.describe(dispenser.getItem(0)));
+            boolean dropped = helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.getBounds()).stream()
+                    .anyMatch(entity -> BucketLibUtil.getBlock(entity.getItem()) == Blocks.POWDER_SNOW);
+            helper.assertTrue(dropped, "no powder snow bucket was dropped");
             helper.succeed();
         });
     }

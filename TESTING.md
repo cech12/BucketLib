@@ -65,11 +65,11 @@ All test names are relative to `bucketlib:`. Every test runs on Fabric and NeoFo
 | Contents | `content/*` | adding/removing fluid, milk, entity, block, storage format (compatibility), unknown/invalid ids, item names, item stack templates |
 | World interaction | `fluid/*`, `cauldron/*`, `block/*` | picking up and placing fluids (waterlogging, replaceable blocks, nether), cauldrons, powder snow, creative mode, cracking |
 | Entities and milk | `entity/*`, `milk/*` | fish, axolotl, tadpole, sulfur cube, entity data, axolotl/nautilus feeding and taming, milking, drinking |
-| Dispenser | `dispenser/*` | picking up/placing fluids, powder snow and entities, stacked buckets, full dispenser, unusable buckets are dropped (also with an entity) |
+| Dispenser | `dispenser/*` | picking up/placing fluids, powder snow and entities, stacked buckets, full dispenser, unusable buckets are dropped (also with an entity or powder snow) |
 | Durability, Infinity, temperature | `durability/*`, `infinity/*`, `temperature/*` | damage per use, breaking, config changes, Unbreaking, Infinity config and effects, burning/freezing holders |
 | Furnace | `furnace/*` | burn times, remainders, wet sponge, hoppers, fuel slot |
 | Fluid API | `fluid_api/*` | other mods reading, filling and draining buckets through the loader API |
-| Recipes | `ingredient/*`, `recipe/*`, `codec/*` | all ingredient types (tags with several entries), crafting remainders, cake recipe, bucket filling recipes, dyeing, repairing, json and network codecs |
+| Recipes | `ingredient/*`, `recipe/*`, `codec/*` | all ingredient types (tags with several entries, public API constructors), crafting remainders, cake recipe, bucket filling recipes, dyeing, repairing, json and network codecs |
 | Fluids of other mods | `modded_fluid/*` | test fluids: own bucket and attributes (temperature, light, gas, name), no bucket, bucket of another fluid, milk bucket, throwing `getBucket()`, incompatible fluid source block |
 | Resources, setup | `resources/*`, `meta/*` | translations, textures, test buckets, cooking fuel, every test function has an instance, KnownIssues marker, milk fluid of the NeoForge runs |
 

@@ -88,6 +88,15 @@ public interface IGameTestPlatform {
     net.minecraft.world.item.crafting.Ingredient networkRoundTrip(net.minecraft.world.item.crafting.Ingredient ingredient, net.minecraft.core.RegistryAccess registryAccess);
 
     /**
+     * Creates a BucketLib ingredient of the loader with its public constructors (like other mods do in code).
+     *
+     * @param type    "fluid", "entity", "block" or "empty"
+     * @param content fluid, entity type, block or item, a tag of it, or null (empty ingredient without item and tag)
+     * @return the vanilla ingredient
+     */
+    net.minecraft.world.item.crafting.Ingredient apiIngredient(String type, Object content);
+
+    /**
      * @param fluid fluid content
      * @param millibuckets amount (1000 = one bucket)
      */

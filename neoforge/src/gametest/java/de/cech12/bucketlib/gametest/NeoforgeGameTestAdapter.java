@@ -1,5 +1,13 @@
 package de.cech12.bucketlib.gametest;
 
+import de.cech12.bucketlib.api.crafting.BlockIngredient;
+import de.cech12.bucketlib.api.crafting.EmptyIngredient;
+import de.cech12.bucketlib.api.crafting.EntityIngredient;
+import de.cech12.bucketlib.api.crafting.FluidIngredient;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
 import de.cech12.bucketlib.platform.NeoforgeConfigHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
@@ -95,6 +103,24 @@ public final class NeoforgeGameTestAdapter implements IGameTestPlatform {
             transaction.commit();
             return new FluidTransfer(extracted, copy);
         }
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public net.minecraft.world.item.crafting.Ingredient apiIngredient(String type, Object content) {
+        net.neoforged.neoforge.common.crafting.ICustomIngredient ingredient = switch (type) {
+            case "fluid" -> content instanceof TagKey<?> tag ? new FluidIngredient((TagKey<Fluid>) tag) : new FluidIngredient((Fluid) content);
+            case "entity" -> content instanceof TagKey<?> tag ? new EntityIngredient((TagKey<EntityType<?>>) tag) : new EntityIngredient((EntityType<?>) content);
+            case "block" -> content instanceof TagKey<?> tag ? new BlockIngredient((TagKey<Block>) tag) : new BlockIngredient((Block) content);
+            case "empty" -> {
+                if (content == null) {
+                    yield new EmptyIngredient();
+                }
+                yield content instanceof TagKey<?> tag ? new EmptyIngredient((TagKey<Item>) tag) : new EmptyIngredient((Item) content);
+            }
+            default -> throw new IllegalArgumentException("unknown ingredient type " + type);
+        };
+        return ingredient.toVanilla();
     }
 
 }

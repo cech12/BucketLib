@@ -1,14 +1,23 @@
 package de.cech12.bucketlib.gametest.tests;
 
 import de.cech12.bucketlib.gametest.BucketLibGameTests;
+import de.cech12.bucketlib.gametest.GameTestPlatform;
 import de.cech12.bucketlib.gametest.TestBuckets;
 import de.cech12.bucketlib.gametest.TestUtils;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
 
@@ -36,7 +45,42 @@ public final class IngredientTests {
         tests.add("ingredient/empty", IngredientTests::empty);
         tests.add("ingredient/empty_item", IngredientTests::emptyItem);
         tests.add("ingredient/empty_tag", IngredientTests::emptyTag);
+        tests.add("ingredient/api_constructors_work_like_json", IngredientTests::apiConstructorsWorkLikeJson);
         tests.add("ingredient/unknown_ids_match_nothing", IngredientTests::unknownIdsMatchNothing);
+    }
+
+    /**
+     * Other mods create the ingredients in code with the public constructors. They match and show the same buckets as
+     * the ingredients of data packs (json).
+     */
+    public static void apiConstructorsWorkLikeJson(GameTestHelper helper) {
+        String testBucket = BuiltInRegistries.ITEM.getKey(TestBuckets.TEST_BUCKET.item()).toString();
+        TagKey<EntityType<?>> salmonAndCod = TagKey.create(Registries.ENTITY_TYPE, Identifier.parse("bucketlibtest:salmon_and_cod"));
+        TagKey<Block> powderSnow = TagKey.create(Registries.BLOCK, Identifier.parse("bucketlibtest:powder_snow"));
+        List<ItemStack> stacks = List.of(new ItemStack(Items.WATER_BUCKET), TestUtils.withFluid(TestBuckets.TEST_BUCKET, Fluids.WATER),
+                TestUtils.withFluid(TestBuckets.TEST_BUCKET, Fluids.LAVA), new ItemStack(Items.SALMON_BUCKET), new ItemStack(Items.COD_BUCKET),
+                TestUtils.withEntity(TestBuckets.TEST_BUCKET, Fluids.WATER, EntityTypes.SALMON), TestUtils.withEntity(TestBuckets.TEST_BUCKET, Fluids.WATER, EntityTypes.PUFFERFISH),
+                new ItemStack(Items.POWDER_SNOW_BUCKET), TestUtils.withBlock(TestBuckets.TEST_BUCKET, Blocks.POWDER_SNOW),
+                new ItemStack(Items.BUCKET), TestUtils.bucket(TestBuckets.TEST_BUCKET), TestUtils.bucket(TestBuckets.COLORED_BUCKET), new ItemStack(Items.STICK));
+        record Case(String name, Ingredient api, Ingredient json) {}
+        List<Case> cases = List.of(
+                new Case("fluid", GameTestPlatform.INSTANCE.apiIngredient("fluid", Fluids.WATER), TestUtils.ingredient(helper, "fluid", Map.of("fluid", "minecraft:water"))),
+                new Case("fluid tag", GameTestPlatform.INSTANCE.apiIngredient("fluid", FluidTags.WATER), TestUtils.ingredient(helper, "fluid", Map.of("tag", "minecraft:water"))),
+                new Case("entity", GameTestPlatform.INSTANCE.apiIngredient("entity", EntityTypes.SALMON), TestUtils.ingredient(helper, "entity", Map.of("entity", "minecraft:salmon"))),
+                new Case("entity tag", GameTestPlatform.INSTANCE.apiIngredient("entity", salmonAndCod), TestUtils.ingredient(helper, "entity", Map.of("tag", "bucketlibtest:salmon_and_cod"))),
+                new Case("block", GameTestPlatform.INSTANCE.apiIngredient("block", Blocks.POWDER_SNOW), TestUtils.ingredient(helper, "block", Map.of("block", "minecraft:powder_snow"))),
+                new Case("block tag", GameTestPlatform.INSTANCE.apiIngredient("block", powderSnow), TestUtils.ingredient(helper, "block", Map.of("tag", "bucketlibtest:powder_snow"))),
+                new Case("empty", GameTestPlatform.INSTANCE.apiIngredient("empty", null), TestUtils.ingredient(helper, "empty", Map.of())),
+                new Case("empty item", GameTestPlatform.INSTANCE.apiIngredient("empty", TestBuckets.TEST_BUCKET.item()), TestUtils.ingredient(helper, "empty", Map.of("item", testBucket))),
+                new Case("empty tag", GameTestPlatform.INSTANCE.apiIngredient("empty", TagKey.create(Registries.ITEM, Identifier.parse("minecraft:dyeable"))), TestUtils.ingredient(helper, "empty", Map.of("tag", "minecraft:dyeable"))));
+        for (Case testCase : cases) {
+            for (ItemStack stack : stacks) {
+                TestUtils.assertEquals(helper, testCase.api().test(stack), testCase.json().test(stack), testCase.name() + " ingredient of the API accepts " + TestUtils.describe(stack));
+            }
+            TestUtils.assertEquals(helper, testCase.api().items().map(Holder::value).toList(), testCase.json().items().map(Holder::value).toList(), "shown buckets of the " + testCase.name() + " ingredient of the API");
+            helper.assertFalse(testCase.api().items().findAny().isEmpty(), "the " + testCase.name() + " ingredient of the API shows no buckets");
+        }
+        helper.succeed();
     }
 
     private static void assertMatches(GameTestHelper helper, Ingredient ingredient, String name, Map<ItemStack, Boolean> expected) {
