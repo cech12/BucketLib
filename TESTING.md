@@ -46,16 +46,10 @@ started by hand.
 
 ## Known issues (marked with `KnownIssues`)
 
+There are currently no known issues. New ones are listed in this table:
+
 | Id | Issue | Loader | Description | Test |
 |---|---|---|---|---|
-| KI-8 | [#99](https://github.com/cech12/BucketLib/issues/99) | all | fluid ingredient accepts buckets with water and an entity (entity is destroyed when crafting) | `ingredient/fluid_does_not_accept_buckets_with_entities` |
-| KI-9 | [#100](https://github.com/cech12/BucketLib/issues/100) | all | bucket filling recipes fail to load if the first bucket of the ingredients cannot hold the content | `recipe/bucket_filling_with_several_buckets` |
-| KI-10 | [#101](https://github.com/cech12/BucketLib/issues/101) | all (network: NeoForge) | json codec of block/entity/empty ingredients writes default registry entries for missing ids | `codec/tag_ingredients_json_round_trip`, `codec/ingredients_network_round_trip` |
-| KI-11 | [#102](https://github.com/cech12/BucketLib/issues/102) | all | bucket filling recipes cannot be encoded (shapeless json, network) if not all of fluid/block/entity are set | `codec/bucket_filling_recipes_*_round_trip` |
-| KI-13 | [#104](https://github.com/cech12/BucketLib/issues/104) | all | entity/block ingredients with unknown ids crash the recipe matching | `ingredient/unknown_ids_match_nothing` |
-| KI-15 | [#106](https://github.com/cech12/BucketLib/issues/106) | all | empty ingredient with an unknown item accepts every empty bucket | `ingredient/unknown_ids_match_nothing` |
-| KI-18 | [#109](https://github.com/cech12/BucketLib/issues/109) | NeoForge | empty ingredient with item tag shows no buckets (recipe viewers) | `ingredient/empty_tag` |
-| KI-20 | [#111](https://github.com/cech12/BucketLib/issues/111) | all | fluid ingredients crash in `items()` (recipe book, recipe viewers) if a fluid of the tag throws in `getBucket()` | `modded_fluid/fluid_ingredient_with_modded_fluids` |
 
 All known issues are confirmed by the game test runs of all loaders (a marker fails as soon as its bug is fixed).
 Every known issue has a GitHub issue (column "Issue").
@@ -75,7 +69,7 @@ All test names are relative to `bucketlib:`. Every test runs on Fabric and NeoFo
 | Durability, Infinity, temperature | `durability/*`, `infinity/*`, `temperature/*` | damage per use, breaking, config changes, Unbreaking, Infinity config and effects, burning/freezing holders |
 | Furnace | `furnace/*` | burn times, remainders, wet sponge, hoppers, fuel slot |
 | Fluid API | `fluid_api/*` | other mods reading, filling and draining buckets through the loader API |
-| Recipes | `ingredient/*`, `recipe/*`, `codec/*` | all ingredient types, crafting remainders, cake recipe, bucket filling recipes, dyeing, repairing, json and network codecs |
+| Recipes | `ingredient/*`, `recipe/*`, `codec/*` | all ingredient types (tags with several entries), crafting remainders, cake recipe, bucket filling recipes, dyeing, repairing, json and network codecs |
 | Fluids of other mods | `modded_fluid/*` | test fluids: own bucket and attributes (temperature, light, gas, name), no bucket, bucket of another fluid, milk bucket, throwing `getBucket()`, incompatible fluid source block |
 | Resources, setup | `resources/*`, `meta/*` | translations, textures, test buckets, cooking fuel, every test function has an instance, KnownIssues marker, milk fluid of the NeoForge runs |
 

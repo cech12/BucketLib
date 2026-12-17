@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import de.cech12.bucketlib.BucketLibMod;
 import de.cech12.bucketlib.api.BucketLib;
 import de.cech12.bucketlib.util.BucketLibUtil;
+import de.cech12.bucketlib.util.IngredientUtil;
 import de.cech12.bucketlib.util.RegistryUtil;
 import net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredient;
 import net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredientSerializer;
@@ -51,27 +52,7 @@ public class BlockIngredient implements CustomIngredient {
 
     @Override
     public boolean test(ItemStack itemStack) {
-        if (itemStack == null || itemStack.isEmpty()) {
-            return false;
-        }
-        List<RegistryUtil.BucketBlock> bucketBlocks;
-        if (this.block != null) {
-            RegistryUtil.BucketBlock bucketBlock = RegistryUtil.getBucketBlock(this.block);
-            if (bucketBlock == null) {
-                return false;
-            }
-            bucketBlocks = List.of(bucketBlock);
-        } else {
-            bucketBlocks = RegistryUtil.getBucketBlocks().stream().filter(bucketBlock -> bucketBlock.block().defaultBlockState().is(this.tag)).toList();
-        }
-        if (bucketBlocks.isEmpty()) {
-            return false;
-        }
-        RegistryUtil.BucketBlock bucketBlock = bucketBlocks.getFirst();
-        if (itemStack.getItem() == bucketBlock.bucketItem()) {
-            return true;
-        }
-        return BucketLibUtil.getBlock(itemStack) == bucketBlock.block();
+        return IngredientUtil.matchesBlock(itemStack, this.block, this.tag);
     }
 
     @Override
@@ -119,7 +100,7 @@ public class BlockIngredient implements CustomIngredient {
 
         private static final MapCodec<BlockIngredient> CODEC = RecordCodecBuilder.mapCodec(builder ->
                 builder.group(
-                        Identifier.CODEC.optionalFieldOf("block").forGetter(i -> Optional.of(BuiltInRegistries.BLOCK.getKey(i.block))),
+                        Identifier.CODEC.optionalFieldOf("block").forGetter(i -> Optional.ofNullable(i.block).map(BuiltInRegistries.BLOCK::getKey)),
                         TagKey.codec(BuiltInRegistries.BLOCK.key()).optionalFieldOf("tag").forGetter(i -> Optional.ofNullable(i.tag))
                 ).apply(builder, BlockIngredient::new)
         );
@@ -152,14 +133,8 @@ public class BlockIngredient implements CustomIngredient {
                 TagKey<Block> tag = TagKey.create(Registries.BLOCK, Identifier.parse(tagId));
                 return new BlockIngredient(tag);
             }
-            if (block.isEmpty()) {
-                throw new IllegalArgumentException("Cannot create a block ingredient with no block or tag.");
-            }
-            Optional<Holder.Reference<Block>> blockOptional = BuiltInRegistries.BLOCK.get(Identifier.parse(block));
-            if (blockOptional.isEmpty()) {
-                throw new IllegalArgumentException("Block resource location \"" + block + " \" could not be found.");
-            }
-            return new BlockIngredient(blockOptional.get().value());
+            //no or unknown block (e.g. of a removed mod): the ingredient matches nothing
+            return new BlockIngredient(block.isEmpty() ? Optional.empty() : Optional.of(Identifier.parse(block)), Optional.empty());
         }
 
         private static void write(@NotNull RegistryFriendlyByteBuf buffer, @NotNull BlockIngredient ingredient) {
