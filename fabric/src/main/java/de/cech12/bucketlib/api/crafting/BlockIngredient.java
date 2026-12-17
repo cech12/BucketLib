@@ -70,11 +70,13 @@ public class BlockIngredient implements CustomIngredient {
         if (bucketBlocks.isEmpty()) {
             return false;
         }
-        RegistryUtil.BucketBlock bucketBlock = bucketBlocks.getFirst();
-        if (itemStack.getItem() == bucketBlock.bucketItem()) {
-            return true;
+        //every block of a tag matches, not only the first one
+        for (RegistryUtil.BucketBlock bucketBlock : bucketBlocks) {
+            if (itemStack.getItem() == bucketBlock.bucketItem() || BucketLibUtil.getBlock(itemStack) == bucketBlock.block()) {
+                return true;
+            }
         }
-        return BucketLibUtil.getBlock(itemStack) == bucketBlock.block();
+        return false;
     }
 
     @Override

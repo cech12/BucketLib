@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 - Empty ingredients with an unknown item accepted every empty bucket (#106)
 - Empty ingredients with an item tag showed no buckets in recipe viewers (NeoForge) (#109)
 - Fluid ingredients crashed in recipe viewers if a fluid of the tag throws in `getBucket()` (#111)
+- Block and entity ingredients with a tag only matched the first block/entity of the tag
 
 ## [26.3-5.3.0.1] - 2026-10-01
 ### Fixed

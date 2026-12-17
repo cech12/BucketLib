@@ -30,6 +30,7 @@ public final class IngredientTests {
         tests.add("ingredient/milk", IngredientTests::milk);
         tests.add("ingredient/entity", IngredientTests::entity);
         tests.add("ingredient/entity_tag", IngredientTests::entityTag);
+        tests.add("ingredient/entity_tag_matches_every_entry", IngredientTests::entityTagMatchesEveryEntry);
         tests.add("ingredient/block", IngredientTests::block);
         tests.add("ingredient/block_tag", IngredientTests::blockTag);
         tests.add("ingredient/empty", IngredientTests::empty);
@@ -122,6 +123,19 @@ public final class IngredientTests {
                 TestUtils.withEntity(TestBuckets.TEST_BUCKET, Fluids.WATER, EntityTypes.PUFFERFISH), true,
                 TestUtils.withEntity(TestBuckets.TEST_BUCKET, Fluids.WATER, EntityTypes.SALMON), false));
         assertDisplayed(helper, ingredient, "entity ingredient (#pufferfish)", List.of(Items.PUFFERFISH_BUCKET, TestBuckets.ONLY_PUFFER_BUCKET.item()), List.of(TestBuckets.NO_ENTITIES_BUCKET.item()));
+        helper.succeed();
+    }
+
+    /** An entity tag with several entities matches buckets of every entity of the tag, not only of the first one. */
+    public static void entityTagMatchesEveryEntry(GameTestHelper helper) {
+        Ingredient ingredient = TestUtils.ingredient(helper, "entity", Map.of("tag", "bucketlibtest:salmon_and_cod"));
+        assertMatches(helper, ingredient, "entity ingredient (#salmon_and_cod)", Map.of(
+                new ItemStack(Items.SALMON_BUCKET), true,
+                new ItemStack(Items.COD_BUCKET), true,
+                TestUtils.withEntity(TestBuckets.TEST_BUCKET, Fluids.WATER, EntityTypes.SALMON), true,
+                TestUtils.withEntity(TestBuckets.TEST_BUCKET, Fluids.WATER, EntityTypes.COD), true,
+                new ItemStack(Items.PUFFERFISH_BUCKET), false,
+                TestUtils.withEntity(TestBuckets.TEST_BUCKET, Fluids.WATER, EntityTypes.PUFFERFISH), false));
         helper.succeed();
     }
 

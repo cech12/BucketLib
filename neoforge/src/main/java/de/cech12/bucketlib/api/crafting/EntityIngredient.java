@@ -66,11 +66,13 @@ public class EntityIngredient implements ICustomIngredient {
         if (bucketEntities.isEmpty()) {
             return false;
         }
-        RegistryUtil.BucketEntity bucketEntity = bucketEntities.getFirst();
-        if (itemStack.getItem() == bucketEntity.bucketItem()) {
-            return true;
+        //every entityType of a tag matches, not only the first one
+        for (RegistryUtil.BucketEntity bucketEntity : bucketEntities) {
+            if (itemStack.getItem() == bucketEntity.bucketItem() || BucketLibUtil.getEntityType(itemStack) == bucketEntity.entityType()) {
+                return true;
+            }
         }
-        return BucketLibUtil.getEntityType(itemStack) == bucketEntity.entityType();
+        return false;
     }
 
     @Override
