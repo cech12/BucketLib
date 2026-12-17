@@ -48,17 +48,12 @@ started by hand.
 
 | Id | Issue | Loader | Description | Test |
 |---|---|---|---|---|
-| KI-1 | [#92](https://github.com/cech12/BucketLib/issues/92) | all | creative tab lists a milk bucket also for buckets that cannot milk | `registration/creative_tab_only_lists_possible_contents` |
-| KI-2 | [#93](https://github.com/cech12/BucketLib/issues/93) | all | invalid content ids (e.g. from commands) crash `getBlock`/item name | `content/invalid_content_ids` |
-| KI-3 | [#94](https://github.com/cech12/BucketLib/issues/94) | NeoForge (milk) | bucket filled with the milk fluid through the fluid API is no drinkable milk bucket | `milk/milk_fluid_of_other_mods_can_be_drunk` |
 | KI-8 | [#99](https://github.com/cech12/BucketLib/issues/99) | all | fluid ingredient accepts buckets with water and an entity (entity is destroyed when crafting) | `ingredient/fluid_does_not_accept_buckets_with_entities` |
 | KI-9 | [#100](https://github.com/cech12/BucketLib/issues/100) | all | bucket filling recipes fail to load if the first bucket of the ingredients cannot hold the content | `recipe/bucket_filling_with_several_buckets` |
 | KI-10 | [#101](https://github.com/cech12/BucketLib/issues/101) | all (network: NeoForge) | json codec of block/entity/empty ingredients writes default registry entries for missing ids | `codec/tag_ingredients_json_round_trip`, `codec/ingredients_network_round_trip` |
 | KI-11 | [#102](https://github.com/cech12/BucketLib/issues/102) | all | bucket filling recipes cannot be encoded (shapeless json, network) if not all of fluid/block/entity are set | `codec/bucket_filling_recipes_*_round_trip` |
 | KI-13 | [#104](https://github.com/cech12/BucketLib/issues/104) | all | entity/block ingredients with unknown ids crash the recipe matching | `ingredient/unknown_ids_match_nothing` |
-| KI-14 | [#105](https://github.com/cech12/BucketLib/issues/105) | all | burning/freezing block lists created with `List.of` crash the inventory tick (`contains(null)`) | `temperature/normal_contents_do_nothing` |
 | KI-15 | [#106](https://github.com/cech12/BucketLib/issues/106) | all | empty ingredient with an unknown item accepts every empty bucket | `ingredient/unknown_ids_match_nothing` |
-| KI-16 | [#107](https://github.com/cech12/BucketLib/issues/107) | NeoForge | `BucketLibUtil.containsFluid/isEmpty` throw for empty stacks | `content/empty_stack_has_no_content` |
 | KI-18 | [#109](https://github.com/cech12/BucketLib/issues/109) | NeoForge | empty ingredient with item tag shows no buckets (recipe viewers) | `ingredient/empty_tag` |
 | KI-20 | [#111](https://github.com/cech12/BucketLib/issues/111) | all | fluid ingredients crash in `items()` (recipe book, recipe viewers) if a fluid of the tag throws in `getBucket()` | `modded_fluid/fluid_ingredient_with_modded_fluids` |
 
