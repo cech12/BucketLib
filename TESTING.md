@@ -46,20 +46,10 @@ started by hand.
 
 ## Known issues (marked with `KnownIssues`)
 
+There are currently no known issues. New ones are listed in this table:
+
 | Id | Issue | Loader | Description | Test |
 |---|---|---|---|---|
-| KI-1 | [#92](https://github.com/cech12/BucketLib/issues/92) | all | creative tab lists a milk bucket also for buckets that cannot milk | `registration/creative_tab_only_lists_possible_contents` |
-| KI-2 | [#93](https://github.com/cech12/BucketLib/issues/93) | all | invalid content ids (e.g. from commands) crash `getBlock`/item name | `content/invalid_content_ids` |
-| KI-3 | [#94](https://github.com/cech12/BucketLib/issues/94) | NeoForge (milk) | bucket filled with the milk fluid through the fluid API is no drinkable milk bucket | `milk/milk_fluid_of_other_mods_can_be_drunk` |
-| KI-4 | [#95](https://github.com/cech12/BucketLib/issues/95) | Fabric | dispensers keep unusable buckets instead of dropping them like vanilla | `dispenser/drops_unusable_buckets_like_vanilla` |
-| KI-5 | [#96](https://github.com/cech12/BucketLib/issues/96) | Fabric | dispensed milk bucket removes a water source in front of it | `dispenser/milk_bucket_does_not_remove_water` |
-| KI-12 | [#103](https://github.com/cech12/BucketLib/issues/103) | all | emptied bucket keeps the custom name of the released entity | `entity/keeps_entity_data` |
-| KI-14 | [#105](https://github.com/cech12/BucketLib/issues/105) | all | burning/freezing block lists created with `List.of` crash the inventory tick (`contains(null)`) | `temperature/normal_contents_do_nothing` |
-| KI-16 | [#107](https://github.com/cech12/BucketLib/issues/107) | NeoForge | `BucketLibUtil.containsFluid/isEmpty` throw for empty stacks | `content/empty_stack_has_no_content` |
-| KI-17 | [#108](https://github.com/cech12/BucketLib/issues/108) | NeoForge | fluid API fills fluids into buckets with a block (powder snow) | `fluid_api/does_not_fill_filled_buckets` |
-| KI-21 | [#112](https://github.com/cech12/BucketLib/issues/112) | all | filled buckets are not emptied into cauldrons that are not empty like vanilla buckets (they place the content above the cauldron; all other combinations match vanilla) | `cauldron/behaves_like_vanilla_buckets` |
-| KI-22 | [#113](https://github.com/cech12/BucketLib/issues/113) | all (milk: without milk fluid) | buckets with powder snow or milk pick up sulfur cubes | `entity/filled_buckets_do_not_pick_up_entities` |
-| KI-24 | [#115](https://github.com/cech12/BucketLib/issues/115) | all | filling and emptying buckets does not count the "used" statistic of the bucket (vanilla buckets do) | `fluid/picks_up_*`, `fluid/places_*` |
 
 All known issues are confirmed by the game test runs of all loaders (a marker fails as soon as its bug is fixed).
 Every known issue has a GitHub issue (column "Issue").
@@ -75,7 +65,7 @@ All test names are relative to `bucketlib:`. Every test runs on Fabric and NeoFo
 | Contents | `content/*` | adding/removing fluid, milk, entity, block, storage format (compatibility), unknown/invalid ids, item names, item stack templates |
 | World interaction | `fluid/*`, `cauldron/*`, `block/*` | picking up and placing fluids (waterlogging, replaceable blocks, nether), cauldrons, powder snow, creative mode, cracking |
 | Entities and milk | `entity/*`, `milk/*` | fish, axolotl, tadpole, sulfur cube, entity data, axolotl/nautilus feeding and taming, milking, drinking |
-| Dispenser | `dispenser/*` | picking up/placing fluids, powder snow and entities, stacked buckets, full dispenser |
+| Dispenser | `dispenser/*` | picking up/placing fluids, powder snow and entities, stacked buckets, full dispenser, unusable buckets are dropped (also with an entity) |
 | Durability, Infinity, temperature | `durability/*`, `infinity/*`, `temperature/*` | damage per use, breaking, config changes, Unbreaking, Infinity config and effects, burning/freezing holders |
 | Furnace | `furnace/*` | burn times, remainders, wet sponge, hoppers, fuel slot |
 | Fluid API | `fluid_api/*` | other mods reading, filling and draining buckets through the loader API |

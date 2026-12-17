@@ -1,8 +1,6 @@
 package de.cech12.bucketlib.gametest.tests;
 
 import de.cech12.bucketlib.gametest.BucketLibGameTests;
-import de.cech12.bucketlib.gametest.KnownIssues;
-import de.cech12.bucketlib.gametest.Platforms;
 import de.cech12.bucketlib.gametest.TestBuckets;
 import de.cech12.bucketlib.gametest.TestUtils;
 import de.cech12.bucketlib.item.UniversalBucketDispenseBehaviour;
@@ -21,7 +19,6 @@ import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.material.Fluids;
 
-import java.util.Set;
 import net.minecraft.world.level.block.SlabBlock;
 
 /**
@@ -42,6 +39,7 @@ public final class DispenserTests {
         tests.add("dispenser/picks_up_powder_snow_with_stacked_buckets", DispenserTests::picksUpPowderSnowWithStackedBuckets);
         tests.add("dispenser/places_powder_snow", DispenserTests::placesPowderSnow);
         tests.add("dispenser/places_salmon_with_water", DispenserTests::placesSalmonWithWater);
+        tests.add("dispenser/drops_salmon_bucket_in_front_of_a_block", DispenserTests::dropsSalmonBucketInFrontOfABlock);
         tests.add("dispenser/places_sulfur_cube", DispenserTests::placesSulfurCube);
         tests.add("dispenser/does_not_pick_up_denied_contents", DispenserTests::doesNotPickUpDeniedContents);
         tests.add("dispenser/drops_unusable_buckets_like_vanilla", DispenserTests::dropsUnusableBucketsLikeVanilla);
@@ -153,6 +151,23 @@ public final class DispenserTests {
         });
     }
 
+    /**
+     * Like vanilla, a bucket with water and an entity in front of a solid block is dropped with the entity inside, the
+     * entity is not spawned inside the block.
+     */
+    public static void dropsSalmonBucketInFrontOfABlock(GameTestHelper helper) {
+        helper.setBlock(TARGET, Blocks.STONE);
+        DispenserBlockEntity dispenser = dispense(helper, TestUtils.withEntity(TestBuckets.TEST_BUCKET, Fluids.WATER, EntityTypes.SALMON));
+        helper.runAfterDelay(5, () -> {
+            helper.assertEntityNotPresent(EntityTypes.SALMON);
+            helper.assertTrue(dispenser.getItem(0).isEmpty(), "salmon bucket was not dropped: " + TestUtils.describe(dispenser.getItem(0)));
+            boolean dropped = helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.getBounds()).stream().map(ItemEntity::getItem)
+                    .anyMatch(item -> BucketLibUtil.getEntityType(item) == EntityTypes.SALMON && BucketLibUtil.getFluid(item) == Fluids.WATER);
+            helper.assertTrue(dropped, "no salmon bucket with water was dropped");
+            helper.succeed();
+        });
+    }
+
     public static void placesSulfurCube(GameTestHelper helper) {
         DispenserBlockEntity dispenser = dispense(helper, TestUtils.withEntity(TestBuckets.TEST_BUCKET, null, EntityTypes.SULFUR_CUBE));
         helper.succeedWhen(() -> {
@@ -184,8 +199,8 @@ public final class DispenserTests {
         DispenserBlockEntity dispenser = dispense(helper, TestUtils.bucket(TestBuckets.TEST_BUCKET));
         helper.runAfterDelay(5, () -> {
             boolean dropped = !helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.getBounds()).isEmpty();
-            KnownIssues.run(helper, "KI-4 Fabric dispensers keep unusable buckets instead of dropping them", Set.of(Platforms.FABRIC), () ->
-                    helper.assertTrue(dropped && dispenser.getItem(0).isEmpty(), "unusable bucket was not dropped by the dispenser"));
+            helper.assertTrue(dropped && dispenser.getItem(0).isEmpty(), "unusable bucket was not dropped by the dispenser");
+            helper.succeed();
         });
     }
 
@@ -193,7 +208,7 @@ public final class DispenserTests {
     public static void milkBucketDoesNotRemoveWater(GameTestHelper helper) {
         helper.setBlock(TARGET, Blocks.WATER);
         DispenserBlockEntity dispenser = dispense(helper, TestUtils.withMilk(TestBuckets.TEST_BUCKET));
-        helper.runAfterDelay(5, () -> KnownIssues.run(helper, "KI-5 dispensed milk bucket removes a water source in front of it", Set.of(Platforms.FABRIC), () -> {
+        helper.runAfterDelay(5, () -> {
             helper.assertBlockPresent(Blocks.WATER, TARGET);
             boolean milk = false;
             for (int slot = 0; slot < dispenser.getContainerSize(); slot++) {
@@ -201,7 +216,8 @@ public final class DispenserTests {
             }
             milk |= helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.getBounds()).stream().anyMatch(e -> BucketLibUtil.containsMilk(e.getItem()));
             helper.assertTrue(milk, "milk bucket was emptied");
-        }));
+            helper.succeed();
+        });
     }
 
     /** The dispense behaviour of BucketLib passes other items to the fluid container behaviour of the loader. */
