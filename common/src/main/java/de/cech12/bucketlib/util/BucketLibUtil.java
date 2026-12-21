@@ -6,6 +6,7 @@ import de.cech12.bucketlib.api.BucketLibTags;
 import de.cech12.bucketlib.api.item.UniversalBucketItem;
 import de.cech12.bucketlib.mixin.LivingEntityAccessor;
 import de.cech12.bucketlib.platform.Services;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponentGetter;
@@ -343,7 +344,7 @@ public class BucketLibUtil {
         //support custom item stack data components
         if (entity instanceof Bucketable bucketable) {
             Fluid bucketFluid = BucketLibUtil.getFluid(itemStack);
-            Item bucketItem = bucketFluid == Fluids.EMPTY ? Items.BUCKET : bucketFluid.getBucket();
+            Item bucketItem = bucketFluid == Fluids.EMPTY ? Items.BUCKET : BuiltInRegistries.ITEM.getValue(bucketFluid.getBucket());
             ItemStack emptyVanillaStack = new ItemStack(bucketItem);
             ItemStack changedVanillaStack = new ItemStack(bucketItem);
             bucketable.saveToBucketTag(changedVanillaStack);

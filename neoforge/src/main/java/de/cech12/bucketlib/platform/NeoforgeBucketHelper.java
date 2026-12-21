@@ -11,7 +11,7 @@ public class NeoforgeBucketHelper implements IBucketHelper {
 
     @Override
     public Fluid getFluidOfBucketItem(BucketItem bucket) {
-        return bucket.content;
+        return bucket.getContent();
     }
 
 }

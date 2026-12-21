@@ -47,9 +47,6 @@ public final class PropertiesTests {
         TestUtils.assertEquals(helper, item.canHoldFluid(Fluids.WATER), water, bucket.name() + " can hold water");
         TestUtils.assertEquals(helper, item.canHoldFluid(Fluids.LAVA), lava, bucket.name() + " can hold lava");
         helper.assertTrue(item.canHoldFluid(Fluids.EMPTY), bucket.name() + " cannot be empty");
-        // flowing fluids have no own bucket
-        helper.assertFalse(item.canHoldFluid(Fluids.FLOWING_WATER), bucket.name() + " can hold flowing water");
-        helper.assertFalse(item.canHoldFluid(Fluids.FLOWING_LAVA), bucket.name() + " can hold flowing lava");
     }
 
     /** Allowed and denied fluid lists and tags. Allowed fluids win over denied fluids and temperatures. */

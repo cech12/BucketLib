@@ -15,7 +15,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.common.crafting.ICustomIngredient;
 import net.neoforged.neoforge.common.crafting.IngredientType;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
@@ -49,7 +49,7 @@ public class MilkIngredient implements ICustomIngredient {
             ItemAccess access = ItemAccess.forStack(container);
             ResourceHandler<FluidResource> handler = access.getCapability(Capabilities.Fluid.ITEM);
             if (handler != null) {
-                return handler.getResource(0).getFluid() == NeoForgeMod.MILK.get() && handler.getAmountAsInt(0) == FluidType.BUCKET_VOLUME;
+                return handler.getResource(0).getFluid() == NeoForgeMod.MILK.get() && handler.getAmountAsInt(0) == FluidInstance.BUCKET_VOLUME;
             }
         }
         return BucketLibUtil.containsMilk(itemStack.copy());

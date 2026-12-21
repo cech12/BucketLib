@@ -20,7 +20,7 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.dispenser.BlockSource;
-import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
+import net.minecraft.core.dispenser.DispenseBehavior;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
@@ -83,40 +83,22 @@ public class FabricFluidHelper implements IFluidHelper {
     }
 
     @Override
-    public ItemStack dispenseFluidContainer(BlockSource source, ItemStack stack) {
+    public DispenseBehavior.DispenseResult dispenseFluidContainer(BlockSource source, ItemStack stack) {
         Level level = source.level();
         Direction dispenserFacing = source.state().getValue(DispenserBlock.FACING);
         BlockPos pos = source.pos().relative(dispenserFacing);
         if (BucketLibUtil.isEmpty(stack)) {
             FluidInteractionResult result = tryPickUpFluid(stack, null, level, null, pos, dispenserFacing);
             if (result.success()) {
-                if (stack.getCount() == 1) {
-                    return result.stack();
-                }
-                if (!(source.blockEntity()).insertItem(result.stack()).isEmpty()) {
-                    new DefaultDispenseItemBehavior().dispense(source, result.stack());
-                }
-                ItemStack stackCopy = stack.copy();
-                stackCopy.shrink(1);
-                return stackCopy;
+                return DispenseBehavior.consumeWithRemainder(source, stack, result.stack());
             }
         } else {
             FluidInteractionResult result = tryPlaceFluid(stack, null, level, null, pos);
             if (result.success()) {
-                return result.stack();
+                return DispenseBehavior.DispenseResult.success(result.stack());
             }
         }
-        //like vanilla buckets (and NeoForge), a bucket that cannot be used is dropped
-        return DropBehaviour.INSTANCE.drop(source, stack);
-    }
-
-    /** Gives access to the drop of {@link DefaultDispenseItemBehavior#execute}. */
-    private static final class DropBehaviour extends DefaultDispenseItemBehavior {
-        private static final DropBehaviour INSTANCE = new DropBehaviour();
-
-        private ItemStack drop(BlockSource source, ItemStack stack) {
-            return this.execute(source, stack);
-        }
+        return DispenseBehavior.DispenseResult.failure();
     }
 
     @Override
@@ -218,14 +200,14 @@ public class FabricFluidHelper implements IFluidHelper {
         }
         ServerLevel serverLevel = (level instanceof ServerLevel) ? (ServerLevel) level : null;
         //vaporize
-        if (level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos) && fluid.is(FluidTags.WATER)) {
+        if (level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos) && fluid.builtInRegistryHolder().is(FluidTags.WATER)) {
             vaporize(player, level, pos);
             return new FluidInteractionResult(true, BucketLibUtil.removeFluid(stack, serverLevel, player));
         }
         //waterlogged Block interaction
         BlockState state = level.getBlockState(pos);
         Block block = state.getBlock();
-        if (block instanceof LiquidBlockContainer liquidBlockContainer && liquidBlockContainer.canPlaceLiquid(player, level, pos, state, fluid)) {
+        if (block instanceof LiquidBlockContainer liquidBlockContainer && liquidBlockContainer.canPlaceLiquid(player, level, pos, state, fluid.defaultFluidState())) {
             liquidBlockContainer.placeLiquid(level, pos, state, fluid.defaultFluidState());
             level.playSound(player, pos, FluidVariantAttributes.getEmptySound(FluidVariant.of(fluid)), SoundSource.BLOCKS, 1.0F, 1.0F);
             return new FluidInteractionResult(true, BucketLibUtil.removeFluid(stack, serverLevel, player));

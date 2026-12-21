@@ -21,7 +21,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.level.block.DispenserBlock;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.dispenser.DispenseBehavior;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.bus.api.IEventBus;
@@ -47,6 +48,7 @@ import java.util.Optional;
 @Mod(BucketLib.MOD_ID)
 public class BucketLibMod {
 
+    private static final DeferredRegister<MapCodec<? extends DispenseBehavior>> DISPENSE_TYPES = DeferredRegister.create(BuiltInRegistries.DISPENSE_BEHAVIOR_TYPE, BucketLib.MOD_ID);
     public static final DeferredRegister<DataComponentType<?>> DATA_COMPONENT_TYPES = DeferredRegister.create(BuiltInRegistries.DATA_COMPONENT_TYPE, BucketLib.MOD_ID);
     public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS = DeferredRegister.create(BuiltInRegistries.RECIPE_SERIALIZER, BucketLib.MOD_ID);
     public static final DeferredRegister<IngredientType<?>> INGREDIENT_TYPES = DeferredRegister.create(NeoForgeRegistries.Keys.INGREDIENT_TYPES, BucketLib.MOD_ID);
@@ -76,6 +78,8 @@ public class BucketLibMod {
         eventBus.addListener(this::addItemsToTabs);
 
         //data components
+        DISPENSE_TYPES.register("universal_bucket", () -> UniversalBucketDispenseBehaviour.CODEC);
+        DISPENSE_TYPES.register(eventBus);
         DATA_COMPONENT_TYPES.register(eventBus);
         //dye recipe serializer
         RECIPE_SERIALIZERS.register(eventBus);
@@ -113,8 +117,6 @@ public class BucketLibMod {
         buckets.add(bucket);
         //register item capability
         event.registerItem(Capabilities.Fluid.ITEM, (stack, ctx) -> new UniversalBucketFluidHandler(ctx, FLUID_COMPONENT.get()), bucket);
-        //register dispense behaviour
-        DispenserBlock.registerBehavior(bucket, UniversalBucketDispenseBehaviour.getInstance());
     }
 
     private void addItemsToTabs(BuildCreativeModeTabContentsEvent event) {
@@ -128,7 +130,7 @@ public class BucketLibMod {
                     if (fluid == Fluids.EMPTY) {
                         continue;
                     }
-                    if (NeoForgeMod.MILK.isBound() && NeoForgeMod.MILK.get().isSame(fluid)) {
+                    if (NeoForgeMod.MILK.isBound() && NeoForgeMod.MILK.get() == fluid) {
                         //skip milk fluid
                         continue;
                     }
