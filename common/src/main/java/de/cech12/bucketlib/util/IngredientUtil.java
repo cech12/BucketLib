@@ -68,17 +68,15 @@ public final class IngredientUtil {
             return false;
         }
         boolean everyBucket = itemId == null && tag == null;
-        if (everyBucket && stack.getItem() == Items.BUCKET) {
-            return true;
-        }
-        return isEmptyBucketOf(stack.getItem(), item, tag, everyBucket) && BucketLibUtil.isEmpty(stack);
+        return isEmptyBucketOf(stack.getItem(), item, tag, everyBucket)
+                && (stack.is(Items.BUCKET) || BucketLibUtil.isEmpty(stack));
     }
 
     /** @return the items of an empty ingredient (see {@link #matchesEmpty}) */
     public static List<Holder<Item>> getEmptyItems(@Nullable Item item, @Nullable Identifier itemId, @Nullable TagKey<Item> tag) {
         List<Holder<Item>> items = new ArrayList<>();
         boolean everyBucket = itemId == null && tag == null;
-        if (everyBucket) {
+        if (isEmptyBucketOf(Items.BUCKET, item, tag, everyBucket)) {
             items.add(Holder.direct(Items.BUCKET));
         }
         for (UniversalBucketItem bucket : Services.REGISTRY.getRegisteredBuckets()) {
@@ -90,9 +88,9 @@ public final class IngredientUtil {
     }
 
     private static boolean isEmptyBucketOf(Item stackItem, @Nullable Item item, @Nullable TagKey<Item> tag, boolean everyBucket) {
-        return item != null && stackItem == item
-                || tag != null && stackItem.builtInRegistryHolder().is(tag)
-                || everyBucket && stackItem instanceof UniversalBucketItem;
+        return (stackItem == Items.BUCKET || stackItem instanceof UniversalBucketItem)
+                && (everyBucket || item != null && stackItem == item
+                || tag != null && stackItem.builtInRegistryHolder().is(tag));
     }
 
     /** @return the vanilla buckets and BucketLib buckets that can hold the fluid (or a fluid of the tag) */

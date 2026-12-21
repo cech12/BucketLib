@@ -14,6 +14,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
 
+import java.util.List;
+
 /**
  * The fluid transfer API of the loader (Fabric Transfer API / NeoForge transfer capability): other mods (tanks, pipes,
  * machines) can read, fill and drain BucketLib buckets, always by whole buckets (1000 mB).
@@ -23,6 +25,7 @@ public final class FluidApiTests {
     private FluidApiTests() {}
 
     public static void register(BucketLibGameTests.TestCollector tests) {
+        tests.add("fluid_api/milk_transactions", FluidApiTests::milkTransactions);
         tests.add("fluid_api/reads_the_content", FluidApiTests::readsTheContent);
         tests.add("fluid_api/fills_whole_buckets_only", FluidApiTests::fillsWholeBucketsOnly);
         tests.add("fluid_api/respects_the_properties", FluidApiTests::respectsTheProperties);
@@ -140,6 +143,38 @@ public final class FluidApiTests {
         FluidTransfer transfer = GameTestPlatform.INSTANCE.extractFluid(TestUtils.withFluid(TestBuckets.CRACKING_BUCKET, Fluids.LAVA), Fluids.LAVA, 1000);
         TestUtils.assertEquals(helper, transfer.millibuckets(), 1000, "extracted lava");
         helper.assertTrue(transfer.result().isEmpty(), "cracking bucket did not break: " + TestUtils.describe(transfer.result()));
+        helper.succeed();
+    }
+
+
+    public static void milkTransactions(GameTestHelper helper) {
+        var api = GameTestPlatform.INSTANCE;
+        var empty = TestUtils.bucket(TestBuckets.TEST_BUCKET);
+        if (!Services.FLUID.hasMilkFluid()) {
+            var milk = TestUtils.withMilk(TestBuckets.TEST_BUCKET);
+            var attempt = api.insertFluid(milk, Fluids.WATER, 1000);
+            helper.assertTrue(attempt.millibuckets() == 0 && ItemStack.matches(milk, attempt.result()), "water replaced milk");
+        } else {
+            var fluid = Services.FLUID.getMilkFluid();
+            var denied = TestUtils.bucket(TestBuckets.ANTI_MILK_BUCKET);
+            var rejected = api.insertFluid(denied, fluid, 1000);
+            helper.assertTrue(rejected.millibuckets() == 0 && ItemStack.matches(denied, rejected.result()), "milking restriction ignored");
+            var filled = api.insertFluid(empty, fluid, 1000);
+            helper.assertTrue(filled.millibuckets() == 1000 && BucketLibUtil.containsMilk(filled.result()), "milk not stored");
+            for (boolean insert : List.of(true, false)) {
+                var before = insert ? empty : filled.result();
+                var snapshot = before.copy();
+                var aborted = api.abortTransfer(before, fluid, insert);
+                helper.assertTrue(aborted.millibuckets() == 1000 && ItemStack.matches(snapshot, aborted.result()), "rollback changed components");
+                TestUtils.assertEquals(helper, api.getFluidContent(aborted.result()), api.getFluidContent(snapshot), "rollback amount");
+            }
+            var drained = api.extractFluid(filled.result(), fluid, 1000);
+            var result = drained.result();
+            helper.assertTrue(drained.millibuckets() == 1000 && result.is(empty.getItem()) && BucketLibUtil.isEmpty(result)
+                    && !BucketLibUtil.containsMilk(result) && !BucketLibUtil.containsContent(result) && !BucketLibUtil.containsFluid(result), "milk residue");
+            var water = api.insertFluid(result, Fluids.WATER, 1000);
+            helper.assertTrue(water.millibuckets() == 1000 && BucketLibUtil.getFluid(water.result()) == Fluids.WATER, "cannot refill with water");
+        }
         helper.succeed();
     }
 

@@ -105,6 +105,11 @@ public interface IGameTestPlatform {
         public static final FluidContent EMPTY = new FluidContent(Fluids.EMPTY, 0);
     }
 
+    /** Attempt one full transfer and close its transaction without committing. */
+    default FluidTransfer abortTransfer(ItemStack stack, Fluid fluid, boolean insert) {
+        throw new UnsupportedOperationException("Only used with NeoForge milk");
+    }
+
     /**
      * @param millibuckets transferred amount (1000 = one bucket)
      * @param result resulting item stack (empty if the item was used up)

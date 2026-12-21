@@ -2,10 +2,10 @@ package de.cech12.bucketlib.item.crafting;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import de.cech12.bucketlib.util.RegistryUtil;
+import de.cech12.bucketlib.item.crafting.BucketFillingRecipeUtil.Content;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
@@ -21,7 +21,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.List;
 import java.util.Optional;
 
 public class BucketFillingShapedRecipe extends ShapedRecipe {
@@ -30,20 +29,13 @@ public class BucketFillingShapedRecipe extends ShapedRecipe {
             CommonInfo.MAP_CODEC.forGetter((recipe) -> recipe.commonInfo),
             CraftingBookInfo.MAP_CODEC.forGetter((recipe) -> recipe.bookInfo),
             ShapedRecipePattern.MAP_CODEC.forGetter((recipe) -> recipe.pattern),
-            BucketFillingType.CODEC.fieldOf("filling_type").forGetter((recipe) -> recipe.fillingType),
-            RegistryUtil.FLUID_CODEC.optionalFieldOf("fluid").forGetter(recipe -> recipe.fluid != null ? Optional.of(recipe.fluid) : Optional.empty()),
-            RegistryUtil.BLOCK_CODEC.optionalFieldOf("block").forGetter(recipe -> recipe.block != null ? Optional.of(recipe.block) : Optional.empty()),
-            RegistryUtil.ENTITY_TYPE_CODEC.optionalFieldOf("entity").forGetter(recipe -> recipe.entityType != null ? Optional.of(recipe.entityType) : Optional.empty()))
-            .apply(instance, BucketFillingShapedRecipe::new)
-    );
+            Content.MAP_CODEC.forGetter(recipe -> recipe.content)
+            ).apply(instance, BucketFillingShapedRecipe::new));
     public static final StreamCodec<RegistryFriendlyByteBuf, BucketFillingShapedRecipe> STREAM_CODEC = StreamCodec.composite(
             CommonInfo.STREAM_CODEC, (recipe) -> recipe.commonInfo,
             CraftingBookInfo.STREAM_CODEC, (recipe) -> recipe.bookInfo,
             ShapedRecipePattern.STREAM_CODEC, (recipe) -> recipe.pattern,
-            BucketFillingType.STREAM_CODEC, (recipe) -> recipe.fillingType,
-            ByteBufCodecs.optional(RegistryUtil.STREAM_FLUID_CODEC), (recipe) -> Optional.ofNullable(recipe.fluid),
-            ByteBufCodecs.optional(RegistryUtil.STREAM_BLOCK_CODEC), (recipe) -> Optional.ofNullable(recipe.block),
-            ByteBufCodecs.optional(RegistryUtil.STREAM_ENTITY_TYPE_CODEC), (recipe) -> Optional.ofNullable(recipe.entityType),
+            Content.STREAM_CODEC, recipe -> recipe.content,
             BucketFillingShapedRecipe::new
     );
     public static final RecipeSerializer<BucketFillingShapedRecipe> SERIALIZER = new RecipeSerializer<>(MAP_CODEC, STREAM_CODEC);
@@ -51,24 +43,24 @@ public class BucketFillingShapedRecipe extends ShapedRecipe {
     private final Recipe.CommonInfo commonInfo;
     private final CraftingRecipe.CraftingBookInfo bookInfo;
     private final ShapedRecipePattern pattern;
-    private final BucketFillingType fillingType;
-    private final Holder<Fluid> fluid;
-    private final Holder<Block> block;
-    private final Holder<EntityType<?>> entityType;
+    private final Content content;
 
     public BucketFillingShapedRecipe(Recipe.CommonInfo commonInfo, CraftingRecipe.CraftingBookInfo bookInfo, ShapedRecipePattern pattern, BucketFillingType fillingType, Optional<Holder<Fluid>> fluid, Optional<Holder<Block>> block, Optional<Holder<EntityType<?>>> entityType) {
-        super(commonInfo, bookInfo, pattern, ItemStackTemplate.fromNonEmptyStack(BucketFillingRecipeUtil.getAssembledBucket(new BucketFillingRecipeUtil.Content(fillingType, fluid.orElse(null), block.orElse(null), entityType.orElse(null)), pattern.ingredients().stream().filter(Optional::isPresent).map(ingredient -> ingredient.get().items().map(itemHolder -> new ItemStack(itemHolder.value())).toList()).flatMap(List::stream).toList())));
+        this(commonInfo, bookInfo, pattern, Content.fromFields(fillingType, fluid, block, entityType).validate().getOrThrow(IllegalArgumentException::new));
+    }
+
+    private BucketFillingShapedRecipe(Recipe.CommonInfo commonInfo, CraftingRecipe.CraftingBookInfo bookInfo, ShapedRecipePattern pattern, Content content) {
+        super(commonInfo, bookInfo, pattern, ItemStackTemplate.fromNonEmptyStack(BucketFillingRecipeUtil.getAssembledBucket(content,
+                pattern.ingredients().stream().flatMap(Optional::stream).flatMap(ingredient -> ingredient.items()).map(ItemStack::new).toList())));
         this.commonInfo = commonInfo;
         this.bookInfo = bookInfo;
         this.pattern = pattern;
-        this.fillingType = fillingType;
-        this.fluid = fluid.orElse(null);
-        this.block = block.orElse(null);
-        this.entityType = entityType.orElse(null);
+        this.content = content;
     }
 
-    private BucketFillingRecipeUtil.Content content() {
-        return new BucketFillingRecipeUtil.Content(this.fillingType, this.fluid, this.block, this.entityType);
+    @Override
+    public NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
+        return BucketFillingRecipeUtil.remainingItems(content, input.items(), super.getRemainingItems(input));
     }
 
     /**
@@ -76,7 +68,7 @@ public class BucketFillingShapedRecipe extends ShapedRecipe {
      */
     @Override
     public boolean matches(@NotNull CraftingInput input, @NotNull Level level) {
-        return BucketFillingRecipeUtil.matches(this.content(), input.items()) && super.matches(input, level);
+        return super.matches(input, level) && BucketFillingRecipeUtil.targetSlot(content, input.items()) >= 0;
     }
 
     /**
@@ -85,7 +77,7 @@ public class BucketFillingShapedRecipe extends ShapedRecipe {
     @Override
     @NotNull
     public ItemStack assemble(@NotNull CraftingInput input) {
-        return BucketFillingRecipeUtil.getAssembledBucket(this.content(), input.items());
+        return BucketFillingRecipeUtil.getAssembledBucket(content, input.items());
     }
 
     @Override

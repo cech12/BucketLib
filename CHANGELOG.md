@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 
 ## [Unreleased]
 ### Fixed
+- Bucket filling recipes now report missing fluid, block or entity fields before creating their preview.
+- Shaped and shapeless filling recipes fill the first compatible empty BucketLib bucket in grid order and return the other empty BucketLib buckets in their slots.
+- Empty ingredients now list the vanilla bucket when selected by item or tag.
 - Fluids of other mods whose bucket is the milk bucket crashed `UniversalBucketItem.canHoldFluid` and the creative tabs of all BucketLib buckets if the NeoForge milk fluid is not enabled (NeoForge) (#110)
 - Furnace fuel checks of buckets (hoppers, furnace menu) crashed on dedicated servers, because they used client classes (#98)
 - Infinity did not prevent cracking by cracking fluids and the upper cracking temperature (#97)

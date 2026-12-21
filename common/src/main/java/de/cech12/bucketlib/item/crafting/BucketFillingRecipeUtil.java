@@ -1,14 +1,24 @@
 package de.cech12.bucketlib.item.crafting;
 
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import de.cech12.bucketlib.api.item.UniversalBucketItem;
 import de.cech12.bucketlib.util.BucketLibUtil;
+import de.cech12.bucketlib.util.RegistryUtil;
+import io.netty.handler.codec.DecoderException;
 import net.minecraft.core.Holder;
+import net.minecraft.core.NonNullList;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluid;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Shared logic of the shaped and shapeless bucket filling recipes.
@@ -19,6 +29,37 @@ final class BucketFillingRecipeUtil {
 
     /** Content of a bucket filling recipe. Unused contents are null. */
     record Content(BucketFillingType fillingType, Holder<Fluid> fluid, Holder<Block> block, Holder<EntityType<?>> entityType) {
+
+        static final MapCodec<Content> MAP_CODEC = RecordCodecBuilder.<Content>mapCodec(instance -> instance.group(
+                BucketFillingType.CODEC.fieldOf("filling_type").forGetter(Content::fillingType),
+                RegistryUtil.FLUID_CODEC.optionalFieldOf("fluid").forGetter(c -> Optional.ofNullable(c.fluid)),
+                RegistryUtil.BLOCK_CODEC.optionalFieldOf("block").forGetter(c -> Optional.ofNullable(c.block)),
+                RegistryUtil.ENTITY_TYPE_CODEC.optionalFieldOf("entity").forGetter(c -> Optional.ofNullable(c.entityType))
+        ).apply(instance, Content::fromFields)).validate(Content::validate);
+
+        static final StreamCodec<RegistryFriendlyByteBuf, Content> STREAM_CODEC = StreamCodec.composite(
+                BucketFillingType.STREAM_CODEC, Content::fillingType,
+                ByteBufCodecs.optional(RegistryUtil.STREAM_FLUID_CODEC), c -> Optional.ofNullable(c.fluid),
+                ByteBufCodecs.optional(RegistryUtil.STREAM_BLOCK_CODEC), c -> Optional.ofNullable(c.block),
+                ByteBufCodecs.optional(RegistryUtil.STREAM_ENTITY_TYPE_CODEC), c -> Optional.ofNullable(c.entityType),
+                (type, fluid, block, entity) -> fromFields(type, fluid, block, entity).validate().getOrThrow(DecoderException::new)
+        );
+
+        static Content fromFields(BucketFillingType type, Optional<Holder<Fluid>> fluid, Optional<Holder<Block>> block,
+                                  Optional<Holder<EntityType<?>>> entity) {
+            return new Content(type, fluid.orElse(null), block.orElse(null), entity.orElse(null));
+        }
+
+        DataResult<Content> validate() {
+            boolean missing = switch (fillingType) {
+                case FLUID -> fluid == null;
+                case BLOCK -> block == null;
+                case ENTITY -> entityType == null;
+                case MILK -> false;
+            };
+            return missing ? DataResult.error(() -> "Filling type " + fillingType + " requires field '" + fillingType.getSerializedName() + "'")
+                    : DataResult.success(this);
+        }
 
         /** @return true if the bucket can hold the content of the recipe */
         boolean canBeFilledInto(UniversalBucketItem bucket) {
@@ -45,33 +86,29 @@ final class BucketFillingRecipeUtil {
         return stack.getItem() instanceof UniversalBucketItem && BucketLibUtil.isEmpty(stack);
     }
 
-    /** @return a copy (count 1) of the first empty BucketLib bucket or an empty stack */
-    static ItemStack getAffectedBucket(List<ItemStack> itemStacks) {
-        for (ItemStack stack : itemStacks) {
-            if (isEmptyUniversalBucket(stack)) {
-                return stack.copyWithCount(1);
-            }
-        }
-        return ItemStack.EMPTY;
-    }
-
-    /** @return true if the first empty BucketLib bucket of the stacks can hold the content */
-    static boolean matches(Content content, List<ItemStack> itemStacks) {
-        ItemStack bucket = getAffectedBucket(itemStacks);
-        return !bucket.isEmpty() && content.canBeFilledInto((UniversalBucketItem) bucket.getItem());
-    }
-
-    /**
-     * @return the first empty bucket that can hold the content, filled with it, or an empty stack (an ingredient may
-     * also list buckets that cannot hold it)
-     */
-    static ItemStack getAssembledBucket(Content content, List<ItemStack> itemStacks) {
-        for (ItemStack stack : itemStacks) {
+    /** Preview lists contain alternatives. A real grid instead contains one stack per slot. */
+    static int targetSlot(Content content, List<ItemStack> stacks) {
+        for (int i = 0; i < stacks.size(); i++) {
+            ItemStack stack = stacks.get(i);
             if (isEmptyUniversalBucket(stack) && content.canBeFilledInto((UniversalBucketItem) stack.getItem())) {
-                return content.fill(stack.copyWithCount(1));
+                return i;
             }
         }
-        return ItemStack.EMPTY;
+        return -1;
     }
 
+    static ItemStack getAssembledBucket(Content content, List<ItemStack> stacks) {
+        int target = targetSlot(content, stacks);
+        return target < 0 ? ItemStack.EMPTY : content.fill(stacks.get(target).copyWithCount(1));
+    }
+
+    static NonNullList<ItemStack> remainingItems(Content content, List<ItemStack> stacks, NonNullList<ItemStack> remaining) {
+        int target = targetSlot(content, stacks);
+        for (int i = 0; i < stacks.size(); i++) {
+            if (i != target && isEmptyUniversalBucket(stacks.get(i))) {
+                remaining.set(i, stacks.get(i).copyWithCount(1));
+            }
+        }
+        return remaining;
+    }
 }
