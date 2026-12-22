@@ -16,6 +16,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.block.Blocks;
@@ -33,6 +34,8 @@ public final class CodecTests {
     private CodecTests() {}
 
     public static void register(BucketLibGameTests.TestCollector tests) {
+        tests.add("codec/optional_filling_fields", CodecTests::optionalFillingFields);
+        tests.add("codec/required_filling_fields", CodecTests::requiredFillingFields);
         tests.add("codec/buckets_are_saved_and_loaded", CodecTests::bucketsAreSavedAndLoaded);
         tests.add("codec/buckets_are_synced", CodecTests::bucketsAreSynced);
         tests.add("codec/ingredients_json_round_trip", CodecTests::ingredientsJsonRoundTrip);
@@ -179,8 +182,12 @@ public final class CodecTests {
 
     private static Recipe<?> networkRoundTrip(GameTestHelper helper, Recipe<?> recipe) {
         RegistryFriendlyByteBuf buffer = RegistryFriendlyByteBuf.decorator(helper.getLevel().registryAccess()).apply(Unpooled.buffer());
-        Recipe.STREAM_CODEC.encode(buffer, recipe);
-        return Recipe.STREAM_CODEC.decode(buffer);
+        try {
+            Recipe.STREAM_CODEC.encode(buffer, recipe);
+            return Recipe.STREAM_CODEC.decode(buffer);
+        } finally {
+            buffer.release();
+        }
     }
 
     /** Bucket filling recipes can be sent to clients (e.g. for recipe viewers on loaders that sync recipes). */
@@ -217,6 +224,64 @@ public final class CodecTests {
         helper.assertTrue(RegistryUtil.BLOCK_CODEC.parse(ops, TestUtils.json("\"minecraft:powder_snow\"")).isSuccess(), "block codec does not accept powder snow");
         helper.assertTrue(RegistryUtil.ENTITY_TYPE_CODEC.parse(ops, TestUtils.json("\"minecraft:salmon\"")).isSuccess(), "entity codec does not accept salmon");
         TestUtils.assertEquals(helper, BuiltInRegistries.FLUID.getKey(Fluids.WATER).toString(), "minecraft:water", "test setup broken: water id");
+        helper.succeed();
+    }
+
+
+    public static void requiredFillingFields(GameTestHelper helper) {
+        var ops = helper.getLevel().registryAccess().createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE);
+        for (String template : List.of(SHAPED, SHAPELESS)) {
+            var json = TestUtils.json(template).getAsJsonObject();
+            json.remove("fluid");
+            json.addProperty("filling_type", "milk");
+            var milk = TestUtils.decode(helper, Recipe.DIRECT_CODEC, json);
+            for (BucketFillingType type : List.of(BucketFillingType.FLUID, BucketFillingType.BLOCK, BucketFillingType.ENTITY)) {
+                String field = type.getSerializedName();
+                json.addProperty("filling_type", field);
+                var result = Recipe.DIRECT_CODEC.parse(ops, json);
+                helper.assertTrue(result.isError() && result.error().get().message().contains(field), "missing " + field + " in " + json);
+                RegistryFriendlyByteBuf buffer = RegistryFriendlyByteBuf.decorator(helper.getLevel().registryAccess()).apply(Unpooled.buffer());
+                try {
+                    Recipe.STREAM_CODEC.encode(buffer, milk);
+                    // The last four bytes are the type id and three absent optional holders.
+                    buffer.setByte(buffer.writerIndex() - 4, type.getId());
+                    try {
+                        Recipe.STREAM_CODEC.decode(buffer);
+                        helper.fail("accepted missing " + field);
+                    } catch (io.netty.handler.codec.DecoderException expected) {
+                        helper.assertTrue(expected.getMessage().contains(field), "wrong decoder error " + expected);
+                    }
+                } finally {
+                    buffer.release();
+                }
+            }
+        }
+        helper.succeed();
+    }
+
+
+    public static void optionalFillingFields(GameTestHelper helper) {
+        for (String template : List.of(SHAPED, SHAPELESS)) {
+            for (String type : List.of("milk", "entity", "block")) {
+                var json = TestUtils.json(template).getAsJsonObject();
+                json.remove("fluid");
+                json.addProperty("filling_type", type);
+                if (type.equals("entity")) json.addProperty("entity", "minecraft:sulfur_cube");
+                if (type.equals("block")) json.addProperty("block", "minecraft:powder_snow");
+                var recipe = TestUtils.decode(helper, Recipe.DIRECT_CODEC, json);
+                var encoded = TestUtils.encode(helper, Recipe.DIRECT_CODEC, recipe);
+                var decoded = TestUtils.decode(helper, Recipe.DIRECT_CODEC, encoded);
+                CraftingInput input = CraftingInput.of(2, 1, List.of(TestUtils.bucket(TestBuckets.TEST_BUCKET), new ItemStack(Items.STICK)));
+                for (var copy : List.of(decoded, networkRoundTrip(helper, recipe))) {
+                    var result = ((CraftingRecipe) copy).assemble(input);
+                    helper.assertTrue(switch (type) {
+                        case "milk" -> BucketLibUtil.containsMilk(result);
+                        case "entity" -> BucketLibUtil.containsEntityType(result) && !BucketLibUtil.containsFluid(result);
+                        default -> BucketLibUtil.containsBlock(result);
+                    }, "wrong result for " + json);
+                }
+            }
+        }
         helper.succeed();
     }
 

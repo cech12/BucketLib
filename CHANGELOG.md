@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 - Updated Fabric and NeoForge builds to Minecraft 26.4.
 
 ### Fixed
+- Bucket filling recipes of data packs prevented the server start and world loading since Minecraft 26.3 ("Components not bound yet")
+- Bucket filling recipes whose buckets cannot hold the content (e.g. because of their config) no longer cause an error; they match nothing and are not displayed
+- Bucket filling recipes report missing fluid, block or entity fields
+- Shaped and shapeless filling recipes fill the first compatible empty BucketLib bucket in grid order and return the other empty BucketLib buckets in their slots.
+- Empty ingredients with an item or tag show the vanilla bucket and empty buckets of other mods, and no longer accept filled milk, powder snow and entity buckets of a tag
 - Fluids of other mods whose bucket is the milk bucket crashed `UniversalBucketItem.canHoldFluid` and the creative tabs of all BucketLib buckets if the NeoForge milk fluid is not enabled (NeoForge) (#110)
 - Furnace fuel checks of buckets (hoppers, furnace menu) crashed on dedicated servers, because they used client classes (#98)
 - Infinity did not prevent cracking by cracking fluids and the upper cracking temperature (#97)

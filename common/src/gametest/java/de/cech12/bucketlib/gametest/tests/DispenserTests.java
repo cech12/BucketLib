@@ -36,6 +36,8 @@ public final class DispenserTests {
     private DispenserTests() {}
 
     public static void register(BucketLibGameTests.TestCollector tests) {
+        tests.add("infinity/enabled/blocked_salmon", DispenserTests::blockedSalmon);
+        tests.add("dispenser/last_use", DispenserTests::lastUse);
         tests.add("dispenser/picks_up_water", DispenserTests::picksUpWater);
         tests.add("dispenser/picks_up_water_with_stacked_buckets", DispenserTests::picksUpWaterWithStackedBuckets);
         tests.add("dispenser/places_water", DispenserTests::placesWater);
@@ -327,6 +329,37 @@ public final class DispenserTests {
         helper.succeedWhen(() -> {
             helper.assertBlockProperty(TARGET, SlabBlock.WATERLOGGED, false);
             TestUtils.assertEquals(helper, BucketLibUtil.getFluid(dispenser.getItem(0)), Fluids.WATER, "fluid in the dispenser bucket");
+        });
+    }
+
+
+    public static void lastUse(GameTestHelper helper) {
+        var stack = TestUtils.withFluid(TestBuckets.DURABILITY_BUCKET, Fluids.WATER);
+        stack.setDamageValue(stack.getMaxDamage() - 1);
+        var dispenser = dispense(helper, stack);
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(dispenser.isEmpty(), "broken bucket remained");
+            helper.assertEntityNotPresent(EntityTypes.ITEM);
+            helper.assertBlockPresent(Blocks.WATER, TARGET);
+            helper.setBlock(TARGET, Blocks.AIR);
+            helper.runAfterDelay(5, () -> {
+                helper.assertBlockPresent(Blocks.AIR, TARGET);
+                helper.succeed();
+            });
+        });
+    }
+
+
+    public static void blockedSalmon(GameTestHelper helper) {
+        helper.setBlock(TARGET, Blocks.STONE);
+        var stack = InfinityTests.enchantedSalmonBucket(helper);
+        var original = stack.copy();
+        var dispenser = dispense(helper, stack);
+        helper.runAfterDelay(5, () -> {
+            helper.assertEntityNotPresent(EntityTypes.SALMON);
+            var drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.getBounds());
+            helper.assertTrue(dispenser.isEmpty() && drops.size() == 1 && ItemStack.matches(original, drops.getFirst().getItem()), "lost or duplicated enchanted bucket");
+            helper.succeed();
         });
     }
 

@@ -4,6 +4,7 @@ import de.cech12.bucketlib.gametest.BucketLibGameTests;
 import de.cech12.bucketlib.gametest.GameTestPlatform;
 import de.cech12.bucketlib.gametest.TestBuckets;
 import de.cech12.bucketlib.gametest.TestUtils;
+import de.cech12.bucketlib.util.BucketLibUtil;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -33,6 +34,7 @@ public final class IngredientTests {
     private IngredientTests() {}
 
     public static void register(BucketLibGameTests.TestCollector tests) {
+        tests.add("ingredient/vanilla_empty_candidates", IngredientTests::vanillaEmptyCandidates);
         tests.add("ingredient/fluid", IngredientTests::fluid);
         tests.add("ingredient/fluid_tag", IngredientTests::fluidTag);
         tests.add("ingredient/fluid_does_not_accept_buckets_with_entities", IngredientTests::fluidDoesNotAcceptBucketsWithEntities);
@@ -46,6 +48,7 @@ public final class IngredientTests {
         tests.add("ingredient/empty_item", IngredientTests::emptyItem);
         tests.add("ingredient/empty_tag", IngredientTests::emptyTag);
         tests.add("ingredient/api_constructors_work_like_json", IngredientTests::apiConstructorsWorkLikeJson);
+        tests.add("ingredient/empty_buckets_of_other_mods", IngredientTests::emptyBucketsOfOtherMods);
         tests.add("ingredient/unknown_ids_match_nothing", IngredientTests::unknownIdsMatchNothing);
     }
 
@@ -249,6 +252,27 @@ public final class IngredientTests {
         helper.succeed();
     }
 
+    /**
+     * An item or tag can contain empty buckets of other mods (represented by the glass bottle), they are accepted and
+     * shown. Filled vanilla buckets of the tag are not empty.
+     */
+    public static void emptyBucketsOfOtherMods(GameTestHelper helper) {
+        Ingredient item = TestUtils.ingredient(helper, "empty", Map.of("item", "minecraft:glass_bottle"));
+        Ingredient tag = TestUtils.ingredient(helper, "empty", Map.of("tag", "bucketlibtest:foreign_buckets"));
+        List<Item> filled = List.of(Items.WATER_BUCKET, Items.MILK_BUCKET, Items.POWDER_SNOW_BUCKET, Items.SALMON_BUCKET);
+        for (Ingredient ingredient : List.of(item, tag)) {
+            helper.assertTrue(ingredient.test(new ItemStack(Items.GLASS_BOTTLE)), "empty bucket of another mod rejected");
+            for (Item filledItem : filled) {
+                helper.assertFalse(ingredient.test(new ItemStack(filledItem)), "empty ingredient accepts " + filledItem);
+            }
+            assertDisplayed(helper, ingredient, "empty ingredient with a bucket of another mod", List.of(Items.GLASS_BOTTLE), filled);
+        }
+        assertDisplayed(helper, tag, "empty ingredient (#foreign_buckets)", List.of(TestBuckets.TEST_BUCKET.item()), List.of(Items.BUCKET));
+        Ingredient every = TestUtils.ingredient(helper, "empty", Map.of());
+        helper.assertFalse(every.test(new ItemStack(Items.GLASS_BOTTLE)), "empty ingredient without item and tag accepts every item");
+        helper.succeed();
+    }
+
     private static Ingredient unknown(GameTestHelper helper, String type, String field) {
         return TestUtils.noException(helper, "decoding an ingredient with unknown " + type,
                 () -> TestUtils.ingredient(helper, type, Map.of(field, "bucketlibtest:not_existing")));
@@ -271,6 +295,23 @@ public final class IngredientTests {
         assertMatchesNothing(helper, "empty", empty);
         assertMatchesNothing(helper, "entity", entity);
         assertMatchesNothing(helper, "block", block);
+        helper.succeed();
+    }
+
+
+    public static void vanillaEmptyCandidates(GameTestHelper helper) {
+        helper.assertTrue(BucketLibUtil.isEmpty(new ItemStack(Items.BUCKET)), "vanilla bucket is not empty");
+        var explicit = TestUtils.ingredient(helper, "empty", Map.of("item", "minecraft:bucket"));
+        var mixed = TestUtils.ingredient(helper, "empty", Map.of("tag", "bucketlibtest:mixed_buckets"));
+        for (Ingredient ingredient : List.of(explicit, mixed)) {
+            helper.assertTrue(ingredient.test(new ItemStack(Items.BUCKET)), "vanilla bucket rejected");
+            helper.assertFalse(ingredient.test(new ItemStack(Items.WATER_BUCKET)), "full vanilla bucket accepted");
+            helper.assertFalse(ingredient.test(TestUtils.withFluid(TestBuckets.TEST_BUCKET, Fluids.WATER)), "full mod bucket accepted");
+            assertDisplayed(helper, ingredient, "vanilla", List.of(Items.BUCKET), List.of(Items.WATER_BUCKET));
+        }
+        helper.assertTrue(mixed.test(TestUtils.bucket(TestBuckets.TEST_BUCKET)), "mixed tag rejects test bucket");
+        assertDisplayed(helper, mixed, "mixed tag", List.of(TestBuckets.TEST_BUCKET.item()), List.of(TestBuckets.COLORED_BUCKET.item()));
+        helper.assertTrue(unknown(helper, "empty", "item").items().findAny().isEmpty(), "unknown item has candidates");
         helper.succeed();
     }
 

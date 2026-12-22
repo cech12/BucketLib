@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "bucketlib:infinity/enabled/blocked_salmon",
+  "environment": "bucketlib:infinity_enabled",
+  "structure": "bucketlib:platform",
+  "max_ticks": 100
+}

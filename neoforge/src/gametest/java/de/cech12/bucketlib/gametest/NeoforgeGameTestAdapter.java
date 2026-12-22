@@ -78,6 +78,18 @@ public final class NeoforgeGameTestAdapter implements IGameTestPlatform {
     }
 
     @Override
+    public FluidTransfer abortTransfer(ItemStack stack, Fluid fluid, boolean insert) {
+        ItemAccess access = ItemAccess.forStack(stack.copy());
+        var handler = handler(access);
+        int amount;
+        try (Transaction tx = Transaction.openRoot()) {
+            var resource = FluidResource.of(fluid);
+            amount = insert ? handler.insert(resource, 1000, tx) : handler.extract(resource, 1000, tx);
+        }
+        return new FluidTransfer(amount, access.getResource().toStack());
+    }
+
+    @Override
     public FluidTransfer insertFluid(ItemStack stack, Fluid fluid, int millibuckets) {
         ItemStack copy = stack.copy();
         ResourceHandler<FluidResource> handler = handler(ItemAccess.forStack(copy));
