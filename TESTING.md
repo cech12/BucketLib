@@ -82,6 +82,10 @@ All test names are relative to `bucketlib:`. Every test runs on Fabric and NeoFo
   buckets. The result uses one item from the target slot. Each other empty BucketLib bucket returns one item
   as a remainder. With no target the recipe cannot match or assemble. In contrast,
   `recipe/bucket_filling_with_several_buckets` tests alternatives for a single ingredient in the preview.
+- `recipe/bucket_filling_of_data_packs` crafts and displays filling recipes of data pack files. They are loaded before item
+  components and tags are available, which recipes decoded by a test do not cover. `recipe/bucket_filling_without_usable_bucket`:
+  a recipe whose bucket cannot hold the content is loaded, but matches nothing and is not displayed.
+- `ingredient/empty_buckets_of_other_mods`: an item or tag accepts and shows empty buckets of other mods, but no filled buckets.
 - `ingredient/vanilla_empty_candidates` compares candidate lists and stack matching for an explicit vanilla bucket,
   a mixed tag and a missing item. See also `ingredient/empty`, `empty_item`, `empty_tag` and `unknown_ids_match_nothing`.
   `recipe/crafter_vanilla_bucket` powers a crafter containing a vanilla bucket and an amethyst shard and verifies the output.

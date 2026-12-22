@@ -14,11 +14,15 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluid;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * Shared logic of the shaped and shapeless bucket filling recipes.
@@ -86,7 +90,7 @@ final class BucketFillingRecipeUtil {
         return stack.getItem() instanceof UniversalBucketItem && BucketLibUtil.isEmpty(stack);
     }
 
-    /** Preview lists contain alternatives. A real grid instead contains one stack per slot. */
+    /** @return the slot of the first empty BucketLib bucket that can hold the content or -1 */
     static int targetSlot(Content content, List<ItemStack> stacks) {
         for (int i = 0; i < stacks.size(); i++) {
             ItemStack stack = stacks.get(i);
@@ -97,11 +101,24 @@ final class BucketFillingRecipeUtil {
         return -1;
     }
 
+    /**
+     * Displayed result: the first bucket of the ingredients that can hold the content, filled with it. It is empty if no
+     * bucket can hold the content (e.g. because of its config). Must not be called while the recipe is loaded, because
+     * item components and tags are not available at this time.
+     */
+    static Optional<SlotDisplay> resultDisplay(Content content, Stream<Ingredient> ingredients) {
+        //use the item instead of the holder: BucketLib ingredients list direct holders, which cannot be sent to clients
+        ItemStack result = getAssembledBucket(content, ingredients.flatMap(Ingredient::items).map(holder -> new ItemStack(holder.value())).toList());
+        return result.isEmpty() ? Optional.empty() : Optional.of(new SlotDisplay.ItemStackSlotDisplay(ItemStackTemplate.fromNonEmptyStack(result)));
+    }
+
+    /** @return the filled bucket or an empty stack if no bucket can hold the content */
     static ItemStack getAssembledBucket(Content content, List<ItemStack> stacks) {
         int target = targetSlot(content, stacks);
         return target < 0 ? ItemStack.EMPTY : content.fill(stacks.get(target).copyWithCount(1));
     }
 
+    /** Adds the empty buckets that are not filled by the recipe to the remaining items. */
     static NonNullList<ItemStack> remainingItems(Content content, List<ItemStack> stacks, NonNullList<ItemStack> remaining) {
         int target = targetSlot(content, stacks);
         for (int i = 0; i < stacks.size(); i++) {

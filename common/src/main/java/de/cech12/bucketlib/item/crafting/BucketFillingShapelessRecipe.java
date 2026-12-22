@@ -10,13 +10,16 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
+import net.minecraft.world.item.crafting.display.RecipeDisplay;
+import net.minecraft.world.item.crafting.display.ShapelessCraftingRecipeDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluid;
@@ -53,12 +56,26 @@ public class BucketFillingShapelessRecipe extends ShapelessRecipe {
     }
 
     private BucketFillingShapelessRecipe(Recipe.CommonInfo commonInfo, CraftingRecipe.CraftingBookInfo bookInfo, List<Ingredient> ingredients, Content content) {
-        super(commonInfo, bookInfo, ItemStackTemplate.fromNonEmptyStack(BucketFillingRecipeUtil.getAssembledBucket(content,
-                ingredients.stream().flatMap(ingredient -> ingredient.items()).map(ItemStack::new).toList())), ingredients);
+        super(commonInfo, bookInfo, null, ingredients); //the result depends on the used bucket, see assemble and display
         this.commonInfo = commonInfo;
         this.bookInfo = bookInfo;
         this.ingredients = ingredients;
         this.content = content;
+    }
+
+    /**
+     * Calculated on demand, because item components and tags are not available while the recipe is loaded. A recipe
+     * without a bucket that can hold the content is not displayed.
+     */
+    @Override
+    @NotNull
+    public List<RecipeDisplay> display() {
+        return BucketFillingRecipeUtil.resultDisplay(this.content, this.ingredients.stream())
+                .<RecipeDisplay>map(result -> new ShapelessCraftingRecipeDisplay(
+                        this.ingredients.stream().map(Ingredient::display).toList(),
+                        result,
+                        new SlotDisplay.ItemSlotDisplay(Items.CRAFTING_TABLE)))
+                .stream().toList();
     }
 
     @Override

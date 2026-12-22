@@ -1,0 +1,14 @@
+{
+  "type": "bucketlib:bucket_filling_shaped",
+  "category": "misc",
+  "pattern": [
+    "BS"
+  ],
+  "key": {
+    "B": "bucketlibtest:test_bucket",
+    "S": "minecraft:nautilus_shell"
+  },
+  "filling_type": "entity",
+  "entity": "minecraft:salmon",
+  "fluid": "minecraft:water"
+}

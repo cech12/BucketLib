@@ -16,7 +16,9 @@ import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Loader independent logic of the BucketLib ingredients (block, entity, empty and fluid ingredients of both loaders).
@@ -67,30 +69,44 @@ public final class IngredientUtil {
         if (stack == null || stack.isEmpty()) {
             return false;
         }
-        boolean everyBucket = itemId == null && tag == null;
-        return isEmptyBucketOf(stack.getItem(), item, tag, everyBucket)
-                && (stack.is(Items.BUCKET) || BucketLibUtil.isEmpty(stack));
+        Item stackItem = stack.getItem();
+        boolean matches;
+        if (itemId == null && tag == null) {
+            matches = stackItem == Items.BUCKET || stackItem instanceof UniversalBucketItem;
+        } else {
+            //an item or tag can also contain empty buckets of other mods
+            matches = item != null && stackItem == item || tag != null && stackItem.builtInRegistryHolder().is(tag);
+        }
+        return matches && !isFilledBucketItem(stackItem) && BucketLibUtil.isEmpty(stack);
+    }
+
+    /** @return true for bucket items that always contain milk, a block or an entity (their content is not stored in the stack) */
+    private static boolean isFilledBucketItem(Item item) {
+        return item == Items.MILK_BUCKET
+                || RegistryUtil.getBucketBlocks().stream().anyMatch(bucketBlock -> bucketBlock.bucketItem() == item)
+                || RegistryUtil.getBucketEntities().stream().anyMatch(bucketEntity -> bucketEntity.bucketItem() == item);
     }
 
     /** @return the items of an empty ingredient (see {@link #matchesEmpty}) */
     public static List<Holder<Item>> getEmptyItems(@Nullable Item item, @Nullable Identifier itemId, @Nullable TagKey<Item> tag) {
-        List<Holder<Item>> items = new ArrayList<>();
-        boolean everyBucket = itemId == null && tag == null;
-        if (isEmptyBucketOf(Items.BUCKET, item, tag, everyBucket)) {
-            items.add(Holder.direct(Items.BUCKET));
+        Set<Item> candidates = new LinkedHashSet<>();
+        if (itemId == null && tag == null) {
+            candidates.add(Items.BUCKET);
+            candidates.addAll(Services.REGISTRY.getRegisteredBuckets());
         }
-        for (UniversalBucketItem bucket : Services.REGISTRY.getRegisteredBuckets()) {
-            if (isEmptyBucketOf(bucket, item, tag, everyBucket)) {
-                items.add(Holder.direct(bucket));
+        if (item != null) {
+            candidates.add(item);
+        }
+        if (tag != null) {
+            BuiltInRegistries.ITEM.getTagOrEmpty(tag).forEach(holder -> candidates.add(holder.value()));
+        }
+        List<Holder<Item>> items = new ArrayList<>();
+        for (Item candidate : candidates) {
+            if (matchesEmpty(new ItemStack(candidate), item, itemId, tag)) {
+                items.add(Holder.direct(candidate));
             }
         }
         return items;
-    }
-
-    private static boolean isEmptyBucketOf(Item stackItem, @Nullable Item item, @Nullable TagKey<Item> tag, boolean everyBucket) {
-        return (stackItem == Items.BUCKET || stackItem instanceof UniversalBucketItem)
-                && (everyBucket || item != null && stackItem == item
-                || tag != null && stackItem.builtInRegistryHolder().is(tag));
     }
 
     /** @return the vanilla buckets and BucketLib buckets that can hold the fluid (or a fluid of the tag) */

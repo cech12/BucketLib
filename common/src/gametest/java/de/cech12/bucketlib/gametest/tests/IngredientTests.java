@@ -48,6 +48,7 @@ public final class IngredientTests {
         tests.add("ingredient/empty_item", IngredientTests::emptyItem);
         tests.add("ingredient/empty_tag", IngredientTests::emptyTag);
         tests.add("ingredient/api_constructors_work_like_json", IngredientTests::apiConstructorsWorkLikeJson);
+        tests.add("ingredient/empty_buckets_of_other_mods", IngredientTests::emptyBucketsOfOtherMods);
         tests.add("ingredient/unknown_ids_match_nothing", IngredientTests::unknownIdsMatchNothing);
     }
 
@@ -248,6 +249,27 @@ public final class IngredientTests {
                 new ItemStack(Items.BUCKET), false));
         assertDisplayed(helper, ingredient, "empty ingredient (#dyeable)", List.of(), List.of(Items.BUCKET, TestBuckets.TEST_BUCKET.item()));
         assertDisplayed(helper, ingredient, "empty ingredient (#dyeable)", List.of(TestBuckets.COLORED_BUCKET.item()), List.of());
+        helper.succeed();
+    }
+
+    /**
+     * An item or tag can contain empty buckets of other mods (represented by the glass bottle), they are accepted and
+     * shown. Filled vanilla buckets of the tag are not empty.
+     */
+    public static void emptyBucketsOfOtherMods(GameTestHelper helper) {
+        Ingredient item = TestUtils.ingredient(helper, "empty", Map.of("item", "minecraft:glass_bottle"));
+        Ingredient tag = TestUtils.ingredient(helper, "empty", Map.of("tag", "bucketlibtest:foreign_buckets"));
+        List<Item> filled = List.of(Items.WATER_BUCKET, Items.MILK_BUCKET, Items.POWDER_SNOW_BUCKET, Items.SALMON_BUCKET);
+        for (Ingredient ingredient : List.of(item, tag)) {
+            helper.assertTrue(ingredient.test(new ItemStack(Items.GLASS_BOTTLE)), "empty bucket of another mod rejected");
+            for (Item filledItem : filled) {
+                helper.assertFalse(ingredient.test(new ItemStack(filledItem)), "empty ingredient accepts " + filledItem);
+            }
+            assertDisplayed(helper, ingredient, "empty ingredient with a bucket of another mod", List.of(Items.GLASS_BOTTLE), filled);
+        }
+        assertDisplayed(helper, tag, "empty ingredient (#foreign_buckets)", List.of(TestBuckets.TEST_BUCKET.item()), List.of(Items.BUCKET));
+        Ingredient every = TestUtils.ingredient(helper, "empty", Map.of());
+        helper.assertFalse(every.test(new ItemStack(Items.GLASS_BOTTLE)), "empty ingredient without item and tag accepts every item");
         helper.succeed();
     }
 

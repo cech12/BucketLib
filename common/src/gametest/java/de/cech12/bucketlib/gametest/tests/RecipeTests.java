@@ -6,10 +6,12 @@ import de.cech12.bucketlib.gametest.TestBuckets;
 import de.cech12.bucketlib.gametest.TestUtils;
 import de.cech12.bucketlib.item.crafting.BucketFillingType;
 import de.cech12.bucketlib.util.BucketLibUtil;
+import io.netty.buffer.Unpooled;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityTypes;
@@ -19,6 +21,8 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.display.RecipeDisplay;
+import net.minecraft.world.item.crafting.display.SlotDisplay;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
 
@@ -46,6 +50,8 @@ public final class RecipeTests {
         tests.add("recipe/bucket_filling_shaped", RecipeTests::bucketFillingShaped);
         tests.add("recipe/bucket_filling_respects_the_properties", RecipeTests::bucketFillingRespectsTheProperties);
         tests.add("recipe/bucket_filling_with_several_buckets", RecipeTests::bucketFillingWithSeveralBuckets);
+        tests.add("recipe/bucket_filling_of_data_packs", RecipeTests::bucketFillingOfDataPacks);
+        tests.add("recipe/bucket_filling_without_usable_bucket", RecipeTests::bucketFillingWithoutUsableBucket);
         tests.add("recipe/dyeing_keeps_the_content", RecipeTests::dyeingKeepsTheContent);
         tests.add("recipe/repairing_combines_durability", RecipeTests::repairingCombinesDurability);
     }
@@ -248,6 +254,55 @@ public final class RecipeTests {
             Recipe<?> recipe = TestUtils.noException(helper, "decoding " + json, () -> TestUtils.decode(helper, Recipe.CODEC, TestUtils.json(json)).value());
             assertFilling(helper, recipe, List.of(TestUtils.bucket(TestBuckets.TEST_BUCKET), stick), 2, TestUtils.withFluid(TestBuckets.TEST_BUCKET, Fluids.LAVA));
         }
+        helper.succeed();
+    }
+
+    /**
+     * Bucket filling recipes of data pack files are loaded with the server, when item components and tags are not
+     * available yet (recipes decoded by a test do not cover this). They can be crafted and are displayed.
+     */
+    public static void bucketFillingOfDataPacks(GameTestHelper helper) {
+        ItemStack empty = TestUtils.bucket(TestBuckets.TEST_BUCKET);
+        assertDataPackFilling(helper, "bucket_filling_shapeless", List.of(new ItemStack(Items.ECHO_SHARD), empty), TestUtils.withFluid(TestBuckets.TEST_BUCKET, Fluids.LAVA));
+        assertDataPackFilling(helper, "bucket_filling_shaped", List.of(empty, new ItemStack(Items.NAUTILUS_SHELL)), TestUtils.withEntity(TestBuckets.TEST_BUCKET, Fluids.WATER, EntityTypes.SALMON));
+        // ingredient of BucketLib with a tag
+        assertDataPackFilling(helper, "bucket_filling_tag", List.of(empty, new ItemStack(Items.HEART_OF_THE_SEA)), TestUtils.withMilk(TestBuckets.TEST_BUCKET));
+        helper.succeed();
+    }
+
+    private static void assertDataPackFilling(GameTestHelper helper, String name, List<ItemStack> grid, ItemStack expected) {
+        Identifier id = Identifier.parse("bucketlibtest:" + name);
+        Recipe<CraftingInput> recipe = recipe(helper, id);
+        assertFilling(helper, recipe, grid, 2, expected);
+        var found = helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, CraftingInput.of(2, 1, grid), helper.getLevel());
+        helper.assertTrue(found.isPresent() && found.get().id().identifier().equals(id), "crafting grid does not find " + id);
+        List<RecipeDisplay> displays = new ArrayList<>();
+        helper.getLevel().recipeAccess().listDisplaysForRecipe(ResourceKey.create(Registries.RECIPE, id), entry -> displays.add(entry.display()));
+        TestUtils.assertEquals(helper, displays.size(), 1, "displays of " + id);
+        helper.assertTrue(displays.getFirst().result() instanceof SlotDisplay.ItemStackSlotDisplay result
+                && ItemStack.isSameItemSameComponents(result.stack().create(), expected), "displayed result of " + id + " is " + displays.getFirst().result());
+        // the recipe book sends the display to the client
+        TestUtils.noException(helper, "syncing the display of " + id, () -> {
+            RegistryFriendlyByteBuf buffer = RegistryFriendlyByteBuf.decorator(helper.getLevel().registryAccess()).apply(Unpooled.buffer());
+            try {
+                RecipeDisplay.STREAM_CODEC.encode(buffer, displays.getFirst());
+                return RecipeDisplay.STREAM_CODEC.decode(buffer);
+            } finally {
+                buffer.release();
+            }
+        });
+    }
+
+    /**
+     * No bucket of the recipe can hold the content (e.g. because of its config): the recipe is loaded (it does not
+     * prevent the server start), but it matches nothing and is not displayed.
+     */
+    public static void bucketFillingWithoutUsableBucket(GameTestHelper helper) {
+        Recipe<CraftingInput> recipe = recipe(helper, Identifier.parse("bucketlibtest:bucket_filling_unusable"));
+        assertFilling(helper, recipe, List.of(TestUtils.bucket(TestBuckets.TEMPERATURE_BUCKET), new ItemStack(Items.ECHO_SHARD)), 2, null);
+        helper.assertTrue(recipe.display().isEmpty(), "recipe without usable bucket is displayed");
+        Recipe<?> shaped = fillingRecipe(helper, true, "\"bucketlibtest:temperature_bucket\"", BucketFillingType.FLUID, "fluid", "minecraft:lava");
+        helper.assertTrue(shaped.display().isEmpty(), "shaped recipe without usable bucket is displayed");
         helper.succeed();
     }
 

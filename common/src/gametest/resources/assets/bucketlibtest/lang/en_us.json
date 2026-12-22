@@ -1,4 +1,5 @@
 {
+  "tag.item.bucketlibtest.foreign_buckets": "Foreign Buckets",
   "tag.item.bucketlibtest.mixed_buckets": "Mixed Buckets",
   "item.bucketlibtest.test_bucket": "Test Bucket",
   "item.bucketlibtest.test_bucket.entity": "Test Bucket of %s",
