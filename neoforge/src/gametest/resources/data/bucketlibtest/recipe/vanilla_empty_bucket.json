@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "neoforge:ingredient_type": "bucketlib:empty", "item": "minecraft:bucket" },
+    "minecraft:amethyst_shard"
+  ],
+  "result": { "id": "minecraft:gravel" }
+}

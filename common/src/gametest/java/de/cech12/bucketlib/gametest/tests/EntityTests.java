@@ -49,6 +49,7 @@ public final class EntityTests {
     private EntityTests() {}
 
     public static void register(BucketLibGameTests.TestCollector tests) {
+        tests.add("entity/anvil_names", EntityTests::anvilNames);
         tests.add("entity/picks_up_salmon", EntityTests::picksUpSalmon);
         tests.add("entity/picks_up_every_vanilla_bucket_entity", EntityTests::picksUpEveryVanillaBucketEntity);
         tests.add("entity/does_not_pick_up_fish_without_water", EntityTests::doesNotPickUpFishWithoutWater);
@@ -320,6 +321,46 @@ public final class EntityTests {
             TestUtils.assertEquals(helper, BucketLibUtil.getEntityType(player.getMainHandItem()), EntityTypes.COD, "entity in the " + bucket.name());
         }
         helper.succeed();
+    }
+
+
+    public static void anvilNames(GameTestHelper helper) {
+        for (boolean vanilla : List.of(true, false)) {
+            checkName(helper, vanilla, true, false);
+            checkName(helper, vanilla, false, true);
+            checkName(helper, vanilla, true, true);
+        }
+        helper.succeed();
+    }
+
+    private static void checkName(GameTestHelper helper, boolean vanilla, boolean nameBucket, boolean nameFish) {
+        var empty = vanilla ? new ItemStack(Items.BUCKET) : TestUtils.bucket(TestBuckets.TEST_BUCKET);
+        var player = TestUtils.player(helper, GameType.SURVIVAL, empty);
+        if (nameBucket) {
+            var menu = new net.minecraft.world.inventory.AnvilMenu(1, player.getInventory());
+            menu.getSlot(0).set(empty.copy());
+            menu.setItemName("Pail");
+            var named = menu.getSlot(2).getItem().copy();
+            helper.assertTrue(named.has(DataComponents.CUSTOM_NAME), "anvil did not rename bucket");
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, named);
+        }
+        helper.setBlock(TARGET, Blocks.WATER);
+        TestUtils.lookDownAt(helper, player, TARGET.below());
+        TestUtils.use(helper, player);
+        if (nameBucket && !vanilla) helper.assertTrue(player.getMainHandItem().has(DataComponents.CUSTOM_NAME), "name lost on water pickup");
+        var fish = helper.spawnWithNoFreeWill(EntityTypes.SALMON, TARGET);
+        if (nameFish) fish.setCustomName(Component.literal("Nemo"));
+        interact(player, fish);
+        helper.assertTrue(fish.isRemoved(), "salmon pickup failed");
+        String expected = nameFish ? "Nemo" : null;
+        var stored = player.getMainHandItem().get(DataComponents.CUSTOM_NAME);
+        TestUtils.assertEquals(helper, stored == null ? null : stored.getString(), expected, "captured name, vanilla=" + vanilla);
+        TestUtils.use(helper, player);
+        var released = helper.findOneEntity(EntityTypes.SALMON);
+        TestUtils.assertEquals(helper, released.hasCustomName() ? released.getCustomName().getString() : null, expected, "released name");
+        helper.assertTrue(player.getMainHandItem().is(vanilla ? Items.BUCKET : TestBuckets.TEST_BUCKET.item()), "wrong empty bucket, vanilla=" + vanilla);
+        helper.assertFalse(player.getMainHandItem().has(DataComponents.CUSTOM_NAME), "name on emptied bucket, vanilla=" + vanilla);
+        released.discard();
     }
 
 }

@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "fabric:type": "bucketlib:empty", "item": "minecraft:bucket" },
+    "minecraft:amethyst_shard"
+  ],
+  "result": { "id": "minecraft:gravel" }
+}

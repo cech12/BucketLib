@@ -145,7 +145,7 @@ public final class InfinityTests {
         helper.succeed();
     }
 
-    private static ItemStack enchantedSalmonBucket(GameTestHelper helper) {
+    static ItemStack enchantedSalmonBucket(GameTestHelper helper) {
         return enchanted(helper, TestUtils.withEntity(TestBuckets.TEST_BUCKET, Fluids.WATER, EntityTypes.SALMON));
     }
 

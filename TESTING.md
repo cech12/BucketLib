@@ -73,6 +73,31 @@ All test names are relative to `bucketlib:`. Every test runs on Fabric and NeoFo
 | Fluids of other mods | `modded_fluid/*` | test fluids: own bucket and attributes (temperature, light, gas, name), no bucket, bucket of another fluid, milk bucket, throwing `getBucket()`, incompatible fluid source block |
 | Resources, setup | `resources/*`, `meta/*` | translations, textures, test buckets, cooking fuel, every test function has an instance, KnownIssues marker, milk fluid of the NeoForge runs |
 
+## Bucket filling and transfer regressions
+
+- `codec/required_filling_fields` covers missing `fluid`, `block` and `entity` in both recipe forms, in JSON and on
+  the wire. `codec/optional_filling_fields` round-trips milk, powder snow and a sulfur cube without fluid.
+  The two existing round-trip tests cover water. The network order remains type, fluid, block, entity.
+- `recipe/two_bucket_slots` uses two occupied slots. Grid order breaks ties between compatible empty BucketLib
+  buckets. The result uses one item from the target slot. Each other empty BucketLib bucket returns one item
+  as a remainder. With no target the recipe cannot match or assemble. In contrast,
+  `recipe/bucket_filling_with_several_buckets` tests alternatives for a single ingredient in the preview.
+- `recipe/bucket_filling_of_data_packs` crafts and displays filling recipes of data pack files. They are loaded before item
+  components and tags are available, which recipes decoded by a test do not cover. `recipe/bucket_filling_without_usable_bucket`:
+  a recipe whose bucket cannot hold the content is loaded, but matches nothing and is not displayed.
+- `ingredient/empty_buckets_of_other_mods`: an item or tag accepts and shows empty buckets of other mods, but no filled buckets.
+- `ingredient/vanilla_empty_candidates` compares candidate lists and stack matching for an explicit vanilla bucket,
+  a mixed tag and a missing item. See also `ingredient/empty`, `empty_item`, `empty_tag` and `unknown_ids_match_nothing`.
+  `recipe/crafter_vanilla_bucket` powers a crafter containing a vanilla bucket and an amethyst shard and verifies the output.
+- `entity/anvil_names` compares survival pickup and release with vanilla. The fish supplies the custom name
+  at capture, including an absent name. Release leaves an unnamed bucket (#103). Restoring an earlier anvil
+  name would require a separate design decision and storage.
+- `fluid_api/milk_transactions` checks committed insertion, extraction, water refill, rollback of both operations
+  and denied milking. With milk disabled it checks that water cannot replace milk.
+- `infinity/enabled/blocked_salmon` checks the single dropped stack including all components.
+  `dispenser/last_use` complements the player and fluid API durability tests. All three consume the last
+  durability point. A dispenser and a survival player place water, while the fluid API transfers 1000 mB.
+
 ## Code coverage
 
 Every game test run is measured with JaCoCo (only BucketLib classes):
