@@ -1,5 +1,6 @@
 package de.cech12.bucketlib.platform;
 
+import de.cech12.bucketlib.item.DispenseFluidContainerBehavior;
 import de.cech12.bucketlib.platform.services.IFluidHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -21,7 +22,6 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
-import net.neoforged.neoforge.transfer.fluid.DispenseFluidContainer;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
@@ -32,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
  */
 public class NeoforgeFluidHelper implements IFluidHelper {
 
-    private static final DispenseFluidContainer dispenseFluidBehavior = DispenseFluidContainer.getInstance();
+    private static final DispenseFluidContainerBehavior dispenseFluidBehavior = new DispenseFluidContainerBehavior();
 
     @Override
     public Component getFluidDescription(Fluid fluid) {
