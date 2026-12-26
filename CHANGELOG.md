@@ -5,6 +5,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 
 ## [Unreleased]
 ### Fixed
+- Fluids without block (e.g. gases of other mods) were lost and removed the water or plant at the position when a bucket or dispenser tried to place them (Fabric) #140
 - The model of buckets with a fluid was created again for each frame, which needed more and more memory #131
 - Bucket filling recipes whose buckets cannot hold the content (e.g. because of their config) no longer cause an error; they match nothing and are not displayed
 - Bucket filling recipes report missing fluid, block or entity fields
