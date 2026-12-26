@@ -40,12 +40,12 @@ final class ItemScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
         // no blur and no darkening
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         if (this.stacks.length > 0) {
             graphics.fill(0, 0, this.width, this.height, 0xFF000000 | BACKGROUND);
         }

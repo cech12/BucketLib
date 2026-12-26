@@ -5,7 +5,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 
 ## [Unreleased]
 ### Changed
-- Updated Fabric and NeoForge builds to Minecraft 26.4.
+- updated to Minecraft 26.4.1 (Fabric 0.170.1+26.4.1, NeoForge 26.4.1.5-beta)
 
 ### Fixed
 - The model of buckets with a fluid was created again for each frame, which needed more and more memory #131

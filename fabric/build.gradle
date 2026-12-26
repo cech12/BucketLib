@@ -60,6 +60,8 @@ loom {
             source(sourceSets.gametest)
             runDir('runs/clientgametest')
             property('bucketlibtest.clientgametest.report', file('build/clientgametest-report.xml').absolutePath)
+            // Minecraft ignores software renderers (e.g. lavapipe on CI) without this property
+            property('renderpearl.vulkan.allowcpudevice', 'true')
         }
     }
 }

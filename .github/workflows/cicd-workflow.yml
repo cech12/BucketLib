@@ -92,7 +92,7 @@ jobs:
 #      title-prefix: forge-
 #      curseforge-id: 560156
 #      game-versions: |
-#        26.3
+#        26.4.1
 #      release-type: release
 #      loaders: |
 #        forge
@@ -110,7 +110,7 @@ jobs:
 #      title-prefix: forge-
 #      modrinth-id: DItE655o
 #      game-versions: |
-#        26.3
+#        26.4.1
 #      release-type: release
 #      loaders: |
 #        forge
@@ -128,7 +128,7 @@ jobs:
       title-prefix: neoforge-
       curseforge-id: 560156
       game-versions: |
-        26.3
+        26.4.1
       release-type: release
       loaders: |
         neoforge
@@ -146,7 +146,7 @@ jobs:
       title-prefix: neoforge-
       modrinth-id: DItE655o
       game-versions: |
-        26.3
+        26.4.1
       release-type: release
       loaders: |
         neoforge
@@ -164,7 +164,7 @@ jobs:
       title-prefix: fabric-
       curseforge-id: 560156
       game-versions: |
-        26.3
+        26.4.1
       release-type: release
       loaders: |
         fabric
@@ -183,7 +183,7 @@ jobs:
       title-prefix: fabric-
       modrinth-id: DItE655o
       game-versions: |
-        26.3
+        26.4.1
       release-type: release
       loaders: |
         fabric
