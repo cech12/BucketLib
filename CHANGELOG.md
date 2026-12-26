@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 
 ### Fixed
 - dispensers destroyed a single bucket when it was filled with a fluid or emptied, this bug of NeoForge is fixed since 26.1.2.74 (NeoForge) #128
+- the model of buckets with a fluid was created again for each frame, which needed more and more memory #131
 
 ## [26.1.2-5.1.0.1] - 2026-09-03
 ### Fixed
