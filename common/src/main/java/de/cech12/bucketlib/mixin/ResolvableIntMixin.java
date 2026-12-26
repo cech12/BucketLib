@@ -3,6 +3,7 @@ package de.cech12.bucketlib.mixin;
 import de.cech12.bucketlib.api.item.UniversalBucketItem;
 import de.cech12.bucketlib.platform.Services;
 import de.cech12.bucketlib.util.BucketLibUtil;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CookingFuel;
@@ -27,7 +28,7 @@ public interface ResolvableIntMixin {
             if (!BucketLibUtil.containsEntityType(itemStack)) {
                 Fluid fluid = Services.FLUID.getContainedFluid(itemStack);
                 if (fluid != Fluids.EMPTY) {
-                    int fluidBurnTime = ResolvableInt.getFromItem(new ItemStack(fluid.getBucket()), componentType, getter, context, 0);
+                    int fluidBurnTime = ResolvableInt.getFromItem(new ItemStack(BuiltInRegistries.ITEM.getValue(fluid.getBucket())), componentType, getter, context, 0);
                     if (fluidBurnTime > 0) {
                         cir.setReturnValue(fluidBurnTime);
                         return;

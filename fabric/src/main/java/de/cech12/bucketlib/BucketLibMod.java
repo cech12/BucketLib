@@ -20,7 +20,6 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.level.block.DispenserBlock;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -33,6 +32,7 @@ public class BucketLibMod implements ModInitializer {
     );
 
     static {
+        Registry.register(BuiltInRegistries.DISPENSE_BEHAVIOR_TYPE, BucketLib.id("universal_bucket"), UniversalBucketDispenseBehaviour.CODEC);
         Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, BucketLibComponents.BUCKET_CONTENT_LOCATION, BucketLibComponents.BUCKET_CONTENT);
 
         Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, BucketLib.id("bucket_filling_shaped"), BucketFillingShapedRecipe.SERIALIZER);
@@ -55,8 +55,6 @@ public class BucketLibMod implements ModInitializer {
 
     public static void addBucket(UniversalBucketItem bucket) {
         BUCKETS.add(bucket);
-        //register dispense behaviour
-        DispenserBlock.registerBehavior(bucket, UniversalBucketDispenseBehaviour.getInstance());
         // Register bucket storage
         FluidStorage.ITEM.registerForItems((stack, context) -> new UniversalBucketFluidStorage(context), bucket);
     }

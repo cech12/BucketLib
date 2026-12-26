@@ -76,6 +76,8 @@ neoForge {
             gameDirectory = this.mkdir(this.file("runs/clientgametest"))
             loadedMods = [mods."${mod_id}", mods."${mod_id}test"]
             systemProperty('bucketlibtest.clientgametest.report', file('build/clientgametest-report.xml').getAbsolutePath())
+            // Minecraft ignores software renderers (e.g. lavapipe on CI) without this property
+            systemProperty('renderpearl.vulkan.allowcpudevice', 'true')
         }
         data {
             clientData()

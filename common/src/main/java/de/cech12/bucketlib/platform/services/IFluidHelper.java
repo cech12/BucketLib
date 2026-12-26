@@ -5,6 +5,7 @@ import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.dispenser.BlockSource;
+import net.minecraft.core.dispenser.DispenseBehavior;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -46,7 +47,7 @@ public interface IFluidHelper {
 
     Fluid getMilkFluid();
 
-    ItemStack dispenseFluidContainer(BlockSource source, ItemStack stack);
+    DispenseBehavior.DispenseResult dispenseFluidContainer(BlockSource source, ItemStack stack);
 
     Fluid getContainedFluid(ItemStack stack);
 

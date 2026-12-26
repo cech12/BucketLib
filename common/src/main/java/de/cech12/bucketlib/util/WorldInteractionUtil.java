@@ -3,6 +3,7 @@ package de.cech12.bucketlib.util;
 import de.cech12.bucketlib.api.BucketLibTags;
 import de.cech12.bucketlib.api.item.UniversalBucketItem;
 import de.cech12.bucketlib.platform.Services;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -95,7 +96,7 @@ public class WorldInteractionUtil {
             Block bucketBlock = BucketLibUtil.getBlock(itemstack);
             ServerLevel serverLevel = (level instanceof ServerLevel) ? (ServerLevel) level : null;
             if (bucketFluid == Fluids.LAVA || bucketFluid == Fluids.WATER) {
-                ItemStack stack = new ItemStack(bucketFluid.getBucket());
+                ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.getValue(bucketFluid.getBucket()));
                 player.setItemInHand(interactionHand, stack);
                 //deactivate instabuild for the fake interaction to avoid side effects like adding additional empty vanilla buckets into inventory
                 boolean previousInstabuildValue = player.getAbilities().instabuild;

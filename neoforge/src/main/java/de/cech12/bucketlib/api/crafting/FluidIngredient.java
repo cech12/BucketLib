@@ -14,7 +14,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.crafting.ICustomIngredient;
 import net.neoforged.neoforge.common.crafting.IngredientType;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.access.ItemAccess;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
@@ -48,7 +48,7 @@ public class FluidIngredient implements ICustomIngredient {
 
     private boolean isFluidCorrect(Fluid fluid) {
         return fluid != null && (
-                (this.fluid != null && fluid.isSame(this.fluid))
+                (this.fluid != null && fluid == this.fluid)
                         || (this.tag != null && fluid.defaultFluidState().is(this.tag))
         );
     }
@@ -71,7 +71,7 @@ public class FluidIngredient implements ICustomIngredient {
         ItemAccess access = ItemAccess.forStack(container);
         ResourceHandler<FluidResource> handler = access.getCapability(Capabilities.Fluid.ITEM);
         if (handler != null) {
-            return this.isFluidCorrect(handler.getResource(0).getFluid()) && handler.getAmountAsInt(0) == FluidType.BUCKET_VOLUME;
+            return this.isFluidCorrect(handler.getResource(0).getFluid()) && handler.getAmountAsInt(0) == FluidInstance.BUCKET_VOLUME;
         }
         return false;
     }

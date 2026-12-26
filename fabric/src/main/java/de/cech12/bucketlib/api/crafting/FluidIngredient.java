@@ -55,7 +55,7 @@ public class FluidIngredient implements CustomIngredient {
 
     private boolean isFluidCorrect(Fluid fluid) {
         return fluid != null && (
-                (this.fluid != null && fluid.isSame(this.fluid))
+                (this.fluid != null && fluid == this.fluid)
                         || (this.tag != null && fluid.defaultFluidState().is(this.tag))
         );
     }

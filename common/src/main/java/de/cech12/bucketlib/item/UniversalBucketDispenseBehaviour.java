@@ -7,7 +7,8 @@ import de.cech12.bucketlib.util.BucketLibUtil;
 import de.cech12.bucketlib.util.RegistryUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.dispenser.BlockSource;
-import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.dispenser.DispenseBehavior;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.DispensibleContainerItem;
 import net.minecraft.world.item.ItemStack;
@@ -17,7 +18,7 @@ import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 
-public class UniversalBucketDispenseBehaviour extends DefaultDispenseItemBehavior {
+public class UniversalBucketDispenseBehaviour implements DispenseBehavior {
 
     private static final UniversalBucketDispenseBehaviour INSTANCE = new UniversalBucketDispenseBehaviour();
 
@@ -28,11 +29,16 @@ public class UniversalBucketDispenseBehaviour extends DefaultDispenseItemBehavio
 
     private UniversalBucketDispenseBehaviour() {}
 
-    private final DefaultDispenseItemBehavior dispenseBehavior = new DefaultDispenseItemBehavior();
+    public static final MapCodec<UniversalBucketDispenseBehaviour> CODEC = MapCodec.unit(INSTANCE);
+
+    @Override
+    public MapCodec<UniversalBucketDispenseBehaviour> codec() {
+        return CODEC;
+    }
 
     @Override
     @NotNull
-    public ItemStack execute(@NotNull BlockSource source, @NotNull ItemStack stack) {
+    public DispenseResult execute(@NotNull BlockSource source, @NotNull ItemStack stack) {
         if (stack.getItem() instanceof UniversalBucketItem) {
             if (BucketLibUtil.isEmpty(stack)) {
                 return fillBucket(source, stack);
@@ -43,7 +49,7 @@ public class UniversalBucketDispenseBehaviour extends DefaultDispenseItemBehavio
         return Services.FLUID.dispenseFluidContainer(source, stack);
     }
 
-    private ItemStack fillBucket(@NotNull BlockSource source, @NotNull ItemStack stack) {
+    private DispenseResult fillBucket(@NotNull BlockSource source, @NotNull ItemStack stack) {
         ServerLevel level = source.level();
         BlockPos pickupPosition = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
         BlockState blockState = level.getBlockState(pickupPosition);
@@ -56,17 +62,17 @@ public class UniversalBucketDispenseBehaviour extends DefaultDispenseItemBehavio
             //pickup block
             ItemStack vanillaStack = bucketPickup.pickupBlock(null, level, pickupPosition, blockState);
             if (!vanillaStack.isEmpty()) {
-                return this.useOneBucket(source, stack, BucketLibUtil.addBlock(stack.copyWithCount(1), bucketBlock.block()));
+                return DispenseBehavior.consumeWithRemainder(source, stack, BucketLibUtil.addBlock(stack.copyWithCount(1), bucketBlock.block()));
             }
         }
         return Services.FLUID.dispenseFluidContainer(source, stack);
     }
 
-    private ItemStack emptyBucket(@NotNull BlockSource source, @NotNull ItemStack stack) {
+    private DispenseResult emptyBucket(@NotNull BlockSource source, @NotNull ItemStack stack) {
         if (BucketLibUtil.containsBlock(stack)) {
             ItemStack result = placeBlock(source, stack);
             if (result != null) {
-                return result;
+                return DispenseResult.success(result);
             }
         } else if (BucketLibUtil.containsEntityType(stack) && stack.getItem() instanceof UniversalBucketItem bucketItem) {
             return this.placeEntity(source, stack, bucketItem);
@@ -88,37 +94,20 @@ public class UniversalBucketDispenseBehaviour extends DefaultDispenseItemBehavio
         return null;
     }
 
-    private ItemStack placeEntity(@NotNull BlockSource source, @NotNull ItemStack stack, UniversalBucketItem bucketItem) {
+    private DispenseResult placeEntity(@NotNull BlockSource source, @NotNull ItemStack stack, UniversalBucketItem bucketItem) {
         ServerLevel level = source.level();
         BlockPos placePosition = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
         if (!BucketLibUtil.containsFluid(stack)) {
-            return bucketItem.spawnEntityFromBucket(null, level, stack, placePosition, true);
+            return DispenseResult.success(bucketItem.spawnEntityFromBucket(null, level, stack, placePosition, true));
         }
         //fluid can only be placed correctly if the entity is not inside
         ItemStack stackWithoutEntity = BucketLibUtil.removeEntityData(stack.copyWithCount(1), level, null, false);
         IFluidHelper.FluidInteractionResult result = Services.FLUID.tryPlaceFluid(stackWithoutEntity, null, level, null, placePosition);
         if (!result.success()) {
             //like vanilla, a bucket whose fluid cannot be placed is dropped with the entity inside
-            return super.execute(source, stack);
+            return DispenseResult.failure();
         }
         bucketItem.spawnEntityFromBucket(null, level, stack, placePosition, false);
-        return this.useOneBucket(source, stack, result.stack());
+        return DispenseBehavior.consumeWithRemainder(source, stack, result.stack());
     }
-
-    /**
-     * @return the result if only one bucket was used, otherwise the remaining buckets (the result is inserted into the
-     * dispenser or dispensed if it is full)
-     */
-    private ItemStack useOneBucket(@NotNull BlockSource source, @NotNull ItemStack stack, ItemStack result) {
-        if (stack.getCount() == 1) {
-            return result;
-        }
-        if (!(source.blockEntity()).insertItem(result).isEmpty()) {
-            this.dispenseBehavior.dispense(source, result);
-        }
-        ItemStack stackCopy = stack.copy();
-        stackCopy.shrink(1);
-        return stackCopy;
-    }
-
 }

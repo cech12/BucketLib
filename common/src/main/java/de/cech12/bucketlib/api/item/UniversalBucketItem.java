@@ -6,11 +6,13 @@ import de.cech12.bucketlib.platform.services.IFluidHelper;
 import de.cech12.bucketlib.util.BucketLibUtil;
 import de.cech12.bucketlib.util.RegistryUtil;
 import de.cech12.bucketlib.util.WorldInteractionUtil;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -65,7 +67,9 @@ public class UniversalBucketItem extends Item {
     private final Properties properties;
 
     public UniversalBucketItem(ResourceKey<Item> id, Properties properties) {
-        super((new Item.Properties().setId(id).stacksTo(1).cookingFuel(getCookingFuel(properties))));
+        super((new Item.Properties().setId(id).stacksTo(1)
+                .dispensed(ResourceKey.create(Registries.DISPENSE_BEHAVIOR, BucketLib.id("universal_bucket")))
+                .cookingFuel(getCookingFuel(properties))));
         this.properties = properties;
     }
 
@@ -116,7 +120,7 @@ public class UniversalBucketItem extends Item {
         }
         Item bucket;
         try {
-            bucket = fluid.getBucket();
+            bucket = BuiltInRegistries.ITEM.getValue(fluid.getBucket());
         } catch (IllegalArgumentException ex) {
             //workaround to avoid game crash caused by getBucket() method of "noBucket" fluids of Registrate (tterrag1098) mod: https://github.com/tterrag1098/Registrate/issues/69
             BucketLib.LOG.error("IllegalArgumentException occurred while trying to get the bucket item of fluid '" + Services.FLUID.getFluidDescription(fluid) + "' [fluid.getBucket()]. BucketLib is not compatible with this fluid. Please contact the mod developer of the mod which adds this fluid!", ex);

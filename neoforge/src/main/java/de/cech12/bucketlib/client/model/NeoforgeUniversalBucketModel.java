@@ -73,7 +73,7 @@ public class NeoforgeUniversalBucketModel extends UniversalBucketModel {
             subModels.add(new CuboidItemModelWrapper(List.of(), quads, renderProperties, transformation));
         } else if (fluidSprite != null && fluidMaskSprite != null) {
             var transformedState = new ComposedModelState(state, DEPTH_OFFSET_TRANSFORM_FLUID);
-            boolean emissive = fluid.getFluidType().getLightLevel() > 0;
+            boolean emissive = fluid.getLightEmission() > 0;
             UnaryOperator<BakedQuad.MaterialInfo> materialModifier = emissive ? NeoforgeUniversalBucketModel::setMaxEmissivity : NeoforgeUniversalBucketModel::noEmissivity;
             QuadCollection quads = UnbakedElementsHelper.bakeItemMaskQuads(baker, 0, fluidMaskSprite, fluidSprite, transformedState, ExtraFaceData.DEFAULT, materialModifier); // Use template as mask
             subModels.add(new CuboidItemModelWrapper(List.of(FluidContentsTint.INSTANCE), quads, renderProperties, transformation));

@@ -54,7 +54,7 @@ public final class ModdedFluidTests {
             helper.assertTrue(fluid instanceof TestFluids.TestFluid, "test fluid " + definition.id() + " is not registered: " + fluid);
             helper.assertTrue(fluid.defaultFluidState().is(TestFluids.TEST_FLUIDS_TAG), definition.id() + " is not in " + TestFluids.TEST_FLUIDS_TAG.location());
         }
-        TestUtils.assertEquals(helper, TestFluids.HOT_GAS.fluid().getBucket(), TestFluids.HOT_GAS.bucket(), "bucket of the hot gas");
+        TestUtils.assertEquals(helper, BuiltInRegistries.ITEM.getValue(TestFluids.HOT_GAS.fluid().getBucket()), TestFluids.HOT_GAS.bucket(), "bucket of the hot gas");
         TestUtils.assertEquals(helper, Services.BUCKET.getFluidOfBucketItem((net.minecraft.world.item.BucketItem) TestFluids.HOT_GAS.bucket()), TestFluids.HOT_GAS.fluid(), "fluid of the hot gas bucket");
         helper.succeed();
     }

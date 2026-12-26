@@ -1,0 +1,4 @@
+[
+  { "type": "bucketlib:universal_bucket" },
+  { "type": "minecraft:drop_item" }
+]

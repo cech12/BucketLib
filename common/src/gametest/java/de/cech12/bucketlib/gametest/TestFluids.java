@@ -116,14 +116,14 @@ public final class TestFluids {
     private TestFluids() {}
 
     /**
-     * Source only test fluid. Abstract, because NeoForge needs a loader specific fluid type: the loader adapters create
-     * subclasses.
+     * Source-only fluid. Loader adapters supply platform-specific attributes such as light emission.
      */
     public abstract static class TestFluid extends Fluid {
 
         private final Definition definition;
 
         protected TestFluid(Definition definition) {
+            super(Fluid.Properties.of());
             this.definition = definition;
         }
 
@@ -133,18 +133,18 @@ public final class TestFluids {
         }
 
         @Override
-        public Item getBucket() {
+        public ResourceKey<Item> getBucket() {
             return switch (this.definition.bucketKind()) {
-                case OWN_BUCKET -> BuiltInRegistries.ITEM.getValue(this.definition.bucketId());
-                case NO_BUCKET -> Items.AIR;
-                case FOREIGN_BUCKET -> Items.WATER_BUCKET;
-                case MILK_BUCKET -> Items.MILK_BUCKET;
+                case OWN_BUCKET -> ResourceKey.create(Registries.ITEM, this.definition.bucketId());
+                case NO_BUCKET -> Items.AIR.builtInRegistryHolder().key();
+                case FOREIGN_BUCKET -> Items.WATER_BUCKET.builtInRegistryHolder().key();
+                case MILK_BUCKET -> Items.MILK_BUCKET.builtInRegistryHolder().key();
                 case THROWING -> throw new IllegalArgumentException("Fluid " + this.definition.id() + " has no bucket (test fluid)");
             };
         }
 
         @Override
-        protected boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, Fluid other, Direction direction) {
+        protected boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, FluidState other, Direction direction) {
             return true;
         }
 
@@ -176,6 +176,11 @@ public final class TestFluids {
         @Override
         protected BlockState createLegacyBlock(FluidState fluidState) {
             return Blocks.AIR.defaultBlockState();
+        }
+
+        @Override
+        public boolean isFalling(FluidState fluidState) {
+            return false;
         }
 
         @Override

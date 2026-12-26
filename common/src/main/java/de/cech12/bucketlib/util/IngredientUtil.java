@@ -134,7 +134,7 @@ public final class IngredientUtil {
     private static Item getVanillaBucket(Fluid fluid) {
         Item bucketItem;
         try {
-            bucketItem = fluid.getBucket();
+            bucketItem = BuiltInRegistries.ITEM.getValue(fluid.getBucket());
         } catch (IllegalArgumentException ex) {
             return null; //incompatible fluid (e.g. "noBucket" fluids of Registrate), logged by UniversalBucketItem.canHoldFluid
         }

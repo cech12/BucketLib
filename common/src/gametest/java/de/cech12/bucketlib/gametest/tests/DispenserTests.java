@@ -8,6 +8,8 @@ import de.cech12.bucketlib.util.BucketLibUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.dispenser.BlockSource;
+import net.minecraft.core.dispenser.DispenseBehavior;
+import net.minecraft.core.dispenser.DropItemDispenseBehavior;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.fish.Salmon;
@@ -188,7 +190,7 @@ public final class DispenserTests {
         BlockSource source = new BlockSource(helper.getLevel(), helper.absolutePos(DISPENSER), helper.getBlockState(DISPENSER), dispenser);
         for (var block : List.of(Blocks.WATER, Blocks.POWDER_SNOW)) {
             helper.setBlock(TARGET, block);
-            ItemStack result = UniversalBucketDispenseBehaviour.getInstance().execute(source, TestUtils.bucket(TestBuckets.TEST_BUCKET).copyWithCount(2));
+            ItemStack result = DispenseBehavior.dispense(List.of(UniversalBucketDispenseBehaviour.getInstance(), DropItemDispenseBehavior.INSTANCE), source, TestUtils.bucket(TestBuckets.TEST_BUCKET).copyWithCount(2));
             helper.assertBlockNotPresent(block, TARGET);
             helper.assertTrue(result.getCount() == 1 && BucketLibUtil.isEmpty(result), "dispenser does not keep one empty bucket: " + TestUtils.describe(result));
         }
@@ -270,7 +272,7 @@ public final class DispenserTests {
         DispenserBlockEntity dispenser = helper.getBlockEntity(DISPENSER, DispenserBlockEntity.class);
         BlockSource source = new BlockSource(helper.getLevel(), helper.absolutePos(DISPENSER), helper.getBlockState(DISPENSER), dispenser);
         ItemStack stone = new ItemStack(Items.STONE);
-        ItemStack result = TestUtils.noException(helper, "dispensing stone with the bucket behaviour", () -> UniversalBucketDispenseBehaviour.getInstance().execute(source, stone.copy()));
+        ItemStack result = TestUtils.noException(helper, "dispensing stone with the bucket behaviour", () -> DispenseBehavior.dispense(List.of(UniversalBucketDispenseBehaviour.getInstance(), DropItemDispenseBehavior.INSTANCE), source, stone.copy()));
         // Fabric keeps the stone, NeoForge drops it like the default dispense behaviour (never happens in game: the behaviour is only registered for buckets)
         helper.assertTrue(result.is(Items.STONE) || result.isEmpty(), "stone was changed to " + result);
         helper.succeed();
