@@ -10,15 +10,20 @@ import de.cech12.bucketlib.gametest.TestFluids;
 import de.cech12.bucketlib.gametest.TestUtils;
 import de.cech12.bucketlib.platform.Services;
 import de.cech12.bucketlib.util.BucketLibUtil;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluid;
 
 import java.util.List;
@@ -41,6 +46,9 @@ public final class ModdedFluidTests {
         tests.add("modded_fluid/fluids_without_bucket_cannot_be_held", ModdedFluidTests::fluidsWithoutBucketCannotBeHeld);
         tests.add("modded_fluid/fluid_with_milk_bucket_cannot_be_held", ModdedFluidTests::fluidWithMilkBucketCannotBeHeld);
         tests.add("modded_fluid/fluid_whose_bucket_throws_cannot_be_held", ModdedFluidTests::fluidWhoseBucketThrowsCannotBeHeld);
+        tests.add("modded_fluid/water_like_fluid_evaporates_in_the_nether", ModdedFluidTests::waterLikeFluidEvaporatesInTheNether);
+        tests.add("modded_fluid/fluid_without_block_is_not_placed", ModdedFluidTests::fluidWithoutBlockIsNotPlaced);
+        tests.add("modded_fluid/dispenser_does_not_place_fluid_without_block", ModdedFluidTests::dispenserDoesNotPlaceFluidWithoutBlock);
         tests.add("modded_fluid/creative_tab_lists_only_holdable_fluids", ModdedFluidTests::creativeTabListsOnlyHoldableFluids);
         tests.add("modded_fluid/fluid_ingredient_with_modded_fluids", ModdedFluidTests::fluidIngredientWithModdedFluids);
         tests.add("modded_fluid/incompatible_fluid_source_is_not_picked_up", ModdedFluidTests::incompatibleFluidSourceIsNotPickedUp);
@@ -149,7 +157,67 @@ public final class ModdedFluidTests {
         helper.succeed();
     }
 
-    /** The creative tab lists the modded fluid with own bucket, but no fluid without usable bucket. */
+    /** Fluids of the water tag are placed in the overworld and evaporate in the nether like water, the bucket gets empty. */
+    public static void waterLikeFluidEvaporatesInTheNether(GameTestHelper helper) {
+        Fluid fluid = TestFluids.WATER_LIKE_FLUID.fluid();
+        helper.assertTrue(fluid.defaultFluidState().is(FluidTags.WATER), "test setup broken: fluid is not in the water tag");
+        ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+        helper.assertTrue(nether != null, "test setup broken: no nether");
+        BlockPos netherPos = new BlockPos(32, 121, 32);
+        nether.getChunk(netherPos);
+        var previous = nether.getBlockState(netherPos);
+        try {
+            nether.setBlockAndUpdate(netherPos, Blocks.AIR.defaultBlockState());
+            var evaporated = Services.FLUID.tryPlaceFluid(TestUtils.withFluid(TestBuckets.TEST_BUCKET, fluid), null, nether, null, netherPos);
+            helper.assertTrue(evaporated.success() && BucketLibUtil.isEmpty(evaporated.stack()), "bucket is not empty in the nether: " + TestUtils.describe(evaporated.stack()));
+            helper.assertTrue(nether.getBlockState(netherPos).isAir(), "fluid was placed in the nether: " + nether.getBlockState(netherPos));
+        } finally {
+            nether.setBlockAndUpdate(netherPos, previous);
+        }
+        var placed = Services.FLUID.tryPlaceFluid(TestUtils.withFluid(TestBuckets.TEST_BUCKET, fluid), null, helper.getLevel(), null, helper.absolutePos(TestUtils.CENTER));
+        helper.assertTrue(placed.success() && BucketLibUtil.isEmpty(placed.stack()), "bucket is not empty in the overworld: " + TestUtils.describe(placed.stack()));
+        helper.assertBlockPresent(fluid.defaultFluidState().createLegacyBlock().getBlock(), TestUtils.CENTER);
+        helper.succeed();
+    }
+
+    /** A fluid without block (e.g. a gas) cannot be placed: the block at the position stays and the bucket keeps the fluid. */
+    public static void fluidWithoutBlockIsNotPlaced(GameTestHelper helper) {
+        Fluid gas = TestFluids.HOT_GAS.fluid();
+        helper.assertTrue(gas.defaultFluidState().createLegacyBlock().isAir(), "test setup broken: hot gas has a block");
+        var pos = TestUtils.CENTER;
+        for (var block : List.of(Blocks.AIR, Blocks.WATER, Blocks.SHORT_GRASS)) {
+            helper.setBlock(pos.below(), Blocks.GRASS_BLOCK);
+            helper.setBlock(pos, block);
+            ServerPlayer player = TestUtils.player(helper, GameType.SURVIVAL, TestUtils.withFluid(TestBuckets.TEST_BUCKET, gas));
+            TestUtils.lookDownAt(helper, player, pos);
+            TestUtils.use(helper, player);
+            helper.assertBlockPresent(block, pos);
+            TestUtils.assertEquals(helper, BucketLibUtil.getFluid(player.getMainHandItem()), gas, "fluid in the bucket after using it at " + block);
+        }
+        helper.succeed();
+    }
+
+    /** A dispenser does not place a fluid without block: the block in front stays and the filled bucket is dropped. */
+    public static void dispenserDoesNotPlaceFluidWithoutBlock(GameTestHelper helper) {
+        Fluid gas = TestFluids.HOT_GAS.fluid();
+        var target = new net.minecraft.core.BlockPos(2, 1, 2);
+        var dispenserPos = new net.minecraft.core.BlockPos(2, 1, 1);
+        helper.setBlock(target, Blocks.WATER);
+        helper.setBlock(dispenserPos, Blocks.DISPENSER.defaultBlockState().setValue(net.minecraft.world.level.block.DispenserBlock.FACING, net.minecraft.core.Direction.SOUTH));
+        var dispenser = helper.getBlockEntity(dispenserPos, net.minecraft.world.level.block.entity.DispenserBlockEntity.class);
+        dispenser.setItem(0, TestUtils.withFluid(TestBuckets.TEST_BUCKET, gas));
+        helper.setBlock(dispenserPos.west(), Blocks.REDSTONE_BLOCK);
+        helper.runAfterDelay(5, () -> {
+            helper.assertBlockPresent(Blocks.WATER, target);
+            helper.assertTrue(dispenser.isEmpty(), "bucket was not dropped: " + TestUtils.describe(dispenser.getItem(0)));
+            boolean dropped = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds()).stream()
+                    .anyMatch(entity -> BucketLibUtil.getFluid(entity.getItem()) == gas);
+            helper.assertTrue(dropped, "no bucket with the hot gas was dropped");
+            helper.succeed();
+        });
+    }
+
+    /** The creative tab lists the modded fluids with own bucket, but no fluid without usable bucket. */
     public static void creativeTabListsOnlyHoldableFluids(GameTestHelper helper) {
         TestUtils.noException(helper, "building the creative tabs", () -> CreativeModeTabs.tryRebuildTabContents(helper.getLevel().enabledFeatures(), true, helper.getLevel().registryAccess()));
         var items = BuiltInRegistries.CREATIVE_MODE_TAB.getValueOrThrow(Services.PLATFORM.getToolsAndUtilitiesTab()).getDisplayItems();
@@ -160,7 +228,8 @@ public final class ModdedFluidTests {
             }
         }
         TestUtils.assertEquals(helper, testFluidBuckets.get(TestFluids.HOT_GAS.fluid()), 1L, "test buckets with hot gas in the creative tab");
-        TestUtils.assertEquals(helper, testFluidBuckets.size(), 1, "test fluids in the creative tab " + testFluidBuckets.keySet());
+        TestUtils.assertEquals(helper, testFluidBuckets.get(TestFluids.WATER_LIKE_FLUID.fluid()), 1L, "test buckets with the water like fluid in the creative tab");
+        TestUtils.assertEquals(helper, testFluidBuckets.size(), 2, "test fluids in the creative tab " + testFluidBuckets.keySet());
         helper.succeed();
     }
 
