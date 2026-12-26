@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 ## [Unreleased]
 ### Fixed
 - single buckets were lost when a dispenser filled or emptied them (NeoForge) #128
+- the model of buckets with a fluid was created again for each frame, which needed more and more memory #131
 
 ## [1.21.11-4.7.2.1] - 2026-09-03
 ### Fixed
