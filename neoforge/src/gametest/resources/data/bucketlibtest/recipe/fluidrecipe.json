@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "neoforge:ingredient_type": "bucketlib:fluid",
+      "tag": "minecraft:water"
+    },
+    {
+      "neoforge:ingredient_type": "bucketlib:fluid",
+      "fluid": "minecraft:lava"
+    }
+  ],
+  "result": {
+    "id": "minecraft:obsidian"
+  }
+}
