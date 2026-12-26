@@ -113,7 +113,7 @@ public final class BucketRenderingTests {
      * @return issues keyed by test name
      */
     public static Map<String, String> knownIssues() {
-        return Map.of("model/unchanged_fluid_buckets_keep_their_model", "KI-25 #131 the model of fluid buckets is baked again for each frame");
+        return Map.of();
     }
 
     // buckets
@@ -171,7 +171,8 @@ public final class BucketRenderingTests {
     private static void unchangedBucketsKeepTheirModel(ClientTestContext context, ItemStack... stacks) {
         for (ItemStack stack : stacks) {
             Object first = context.get(() -> modelIdentity(context, stack));
-            Object second = context.get(() -> modelIdentity(context, stack));
+            // the server sends new stacks with equal content
+            Object second = context.get(() -> modelIdentity(context, stack.copy()));
             context.assertTrue(first.equals(second), stack + " got another model although it did not change");
         }
     }

@@ -60,9 +60,10 @@ Client game tests are added to `BucketRenderingTests.tests()`. Their known issue
 
 ## Known issues (marked with `KnownIssues`)
 
+There are currently no known issues. New ones are listed in this table:
+
 | Id | Issue | Loader | Description | Test |
 |---|---|---|---|---|
-| KI-25 | #131 | all | The model of buckets with a fluid is baked again for each frame, and the cache grows | `model/unchanged_fluid_buckets_keep_their_model` (client) |
 
 All known issues are confirmed by the game test runs of all loaders (a marker fails as soon as its bug is fixed).
 Every known issue has a GitHub issue (column "Issue").
