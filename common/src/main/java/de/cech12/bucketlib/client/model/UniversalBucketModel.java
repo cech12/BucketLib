@@ -6,6 +6,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import de.cech12.bucketlib.api.BucketLib;
+import de.cech12.bucketlib.api.BucketLibTags;
 import de.cech12.bucketlib.api.item.UniversalBucketItem;
 import de.cech12.bucketlib.client.ClientServices;
 import de.cech12.bucketlib.util.BucketLibUtil;
@@ -33,10 +34,9 @@ import net.minecraft.world.level.material.Fluids;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.IdentityHashMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 
 public abstract class UniversalBucketModel implements ItemModel {
@@ -55,10 +55,7 @@ public abstract class UniversalBucketModel implements ItemModel {
     private static final ModelDebugName DEBUG_NAME = () -> "UniversalBucketModel";
 
     private final Unbaked unbakedModel;
-    private final Map<String, ItemModel> cache = new IdentityHashMap<>(); // contains all the baked models since they'll never change
-
-    private Integer upperBreakTemperature = null;
-    private Integer lowerBreakTemperature = null;
+    private final Map<ModelKey, ItemModel> cache = new HashMap<>(); // contains all the baked models since they'll never change
 
     protected final BakingContext bakingContext;
     protected final ItemTransforms itemTransforms;
@@ -153,17 +150,15 @@ public abstract class UniversalBucketModel implements ItemModel {
                 Identifier location = BuiltInRegistries.FLUID.getKey(fluid);
                 content = !BuiltInRegistries.FLUID.getDefaultKey().equals(location) ? location.toString() : null;
             }
-            //reset cache if temperature config changed
-            if (!Objects.equals(upperBreakTemperature, bucket.getUpperBreakTemperature()) || !Objects.equals(lowerBreakTemperature, bucket.getLowerBreakTemperature())) {
-                upperBreakTemperature = bucket.getUpperBreakTemperature();
-                lowerBreakTemperature = bucket.getLowerBreakTemperature();
-                cache.clear();
-            }
-            ItemModel bakedModel = cache.get(content);
+            //config changes and enchantments can change the cracked state of a bucket with the same content
+            boolean isCracked = bucket.isCracked(stack);
+            //the server can change the tag without a reload of the models
+            boolean isFlippable = !fluid.defaultFluidState().is(BucketLibTags.Fluids.NO_FLIPPING);
+            ModelKey key = new ModelKey(content, fluid, isCracked, containsEntityType, isFlippable);
+            ItemModel bakedModel = cache.get(key);
             if (bakedModel == null) {
-                boolean isCracked = bucket.isCracked(stack);
                 bakedModel = this.bakeModelForFluid(fluid, ((content != null && fluid == Fluids.EMPTY) ? Identifier.parse(content) : null), isCracked, containsEntityType);
-                cache.put(content, bakedModel);
+                cache.put(key, bakedModel);
             }
             bakedModel.update(renderState, stack, modelResolver, displayContext, level, itemOwner, integer);
         }
@@ -182,6 +177,9 @@ public abstract class UniversalBucketModel implements ItemModel {
         }
         return texture;
     }
+
+    /** everything that changes the look of a bucket, except the tints */
+    private record ModelKey(@Nullable String content, Fluid fluid, boolean isCracked, boolean isLower, boolean isFlippable) {}
 
     public record Unbaked(Textures textures, List<ItemTintSource> tints) implements ItemModel.Unbaked {
 
