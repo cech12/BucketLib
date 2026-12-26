@@ -6,3 +6,9 @@ All files in the package de.cech12.bucketlib.client.model.neoforge
 contain code derived from NeoForge.
 Source: https://github.com/neoforged/NeoForge
 License: LGPL-2.1-only (see LICENSE-LGPLv2.1)
+
+The class de.cech12.bucketlib.item.DispenseFluidContainerBehavior
+(neoforge/src/main/java/de/cech12/bucketlib/item/DispenseFluidContainerBehavior.java)
+contains code derived from NeoForge.
+Source: https://github.com/neoforged/NeoForge
+License: LGPL-2.1-only (see LICENSE-LGPLv2.1)
