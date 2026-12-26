@@ -1,0 +1,12 @@
+{
+  "type": "bucketlib:bucket_filling_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "neoforge:ingredient_type": "bucketlib:empty",
+      "tag": "bucketlibtest:mixed_buckets"
+    },
+    "minecraft:heart_of_the_sea"
+  ],
+  "filling_type": "milk"
+}

@@ -144,6 +144,7 @@ public class BucketLibUtil {
         }
         if (itemStack.getItem() instanceof UniversalBucketItem bucket) {
             Fluid fluid = getFluid(itemStack);
+            //also buckets with an entity: placing releases the entity and keeps the fluid
             return fluid != Fluids.EMPTY
                     && fluid.defaultFluidState().is(BucketLibTags.Fluids.INFINITY_ENCHANTABLE)
                     && bucket.canHoldFluid(fluid);
@@ -188,14 +189,15 @@ public class BucketLibUtil {
         return removeTagContentNoCopy(itemStack.copy(), tagName);
     }
 
-    public static boolean containsContent(ItemStack itemStack) {
+    public static boolean containsContent(DataComponentHolder itemStack) {
         return containsTagContent(itemStack, "BucketContent");
     }
 
     public static Identifier getContent(DataComponentHolder itemStack) {
         String content = getContentString(itemStack);
         if (content != null) {
-            return Identifier.parse(content);
+            //invalid ids (e.g. written by commands) are handled as missing content
+            return Identifier.tryParse(content);
         }
         return null;
     }
@@ -245,6 +247,9 @@ public class BucketLibUtil {
     }
 
     public static ItemStack addFluid(ItemStack itemStack, Fluid fluid) {
+        if (fluid == Fluids.EMPTY) {
+            return itemStack.copy();
+        }
         return Services.FLUID.addFluid(itemStack, fluid);
     }
 
@@ -262,8 +267,9 @@ public class BucketLibUtil {
 
     public static EntityType<?> getEntityType(ItemStack itemStack) {
         String content = getEntityTypeString(itemStack);
-        if (content != null) {
-            return Services.REGISTRY.getEntityType(Identifier.parse(content));
+        Identifier id = content != null ? Identifier.tryParse(content) : null;
+        if (id != null) {
+            return Services.REGISTRY.getEntityType(id);
         }
         return null;
     }
@@ -294,6 +300,11 @@ public class BucketLibUtil {
         ItemStack emptyStack = removeTagContent(itemStack, "EntityType");
         Set<DataComponentType<?>> types = new HashSet<>();
         types.add(DataComponents.BUCKET_ENTITY_DATA);
+        if (containsEntityType(itemStack)) {
+            //picking up an entity replaces the custom name of the bucket with the name of the entity, like vanilla the
+            //emptied bucket has no name
+            types.add(DataComponents.CUSTOM_NAME);
+        }
         //support custom item stack data components
         if (entity instanceof Bucketable bucketable) {
             ItemStack emptyVanillaStack = new ItemStack(BucketLibUtil.getFluid(itemStack).getBucket());
@@ -323,7 +334,7 @@ public class BucketLibUtil {
         return emptyStack;
     }
 
-    public static boolean containsBlock(ItemStack itemStack) {
+    public static boolean containsBlock(DataComponentHolder itemStack) {
         return containsContent(itemStack) && !containsMilk(itemStack);
     }
 

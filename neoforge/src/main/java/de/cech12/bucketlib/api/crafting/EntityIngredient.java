@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import de.cech12.bucketlib.BucketLibMod;
 import de.cech12.bucketlib.util.BucketLibUtil;
+import de.cech12.bucketlib.util.IngredientUtil;
 import de.cech12.bucketlib.util.RegistryUtil;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
@@ -47,27 +48,7 @@ public class EntityIngredient implements ICustomIngredient {
 
     @Override
     public boolean test(@NotNull ItemStack itemStack) {
-        if (itemStack.isEmpty()) {
-            return false;
-        }
-        List<RegistryUtil.BucketEntity> bucketEntities;
-        if (this.entityType != null) {
-            RegistryUtil.BucketEntity bucketEntity = RegistryUtil.getBucketEntity(this.entityType);
-            if (bucketEntity == null) {
-                return false;
-            }
-            bucketEntities = List.of(bucketEntity);
-        } else {
-            bucketEntities = RegistryUtil.getBucketEntities().stream().filter(bucketBlock -> bucketBlock.entityType().is(this.tag)).toList();
-        }
-        if (bucketEntities.isEmpty()) {
-            return false;
-        }
-        RegistryUtil.BucketEntity bucketEntity = bucketEntities.getFirst();
-        if (itemStack.getItem() == bucketEntity.bucketItem()) {
-            return true;
-        }
-        return BucketLibUtil.getEntityType(itemStack) == bucketEntity.entityType();
+        return IngredientUtil.matchesEntity(itemStack, this.entityType, this.tag);
     }
 
     @Override
@@ -120,7 +101,7 @@ public class EntityIngredient implements ICustomIngredient {
 
     public static final MapCodec<EntityIngredient> CODEC = RecordCodecBuilder.mapCodec(builder ->
             builder.group(
-                    Identifier.CODEC.optionalFieldOf("entity").forGetter(i -> Optional.of(BuiltInRegistries.ENTITY_TYPE.getKey(i.entityType))),
+                    Identifier.CODEC.optionalFieldOf("entity").forGetter(i -> Optional.ofNullable(i.entityType).map(BuiltInRegistries.ENTITY_TYPE::getKey)),
                     TagKey.codec(BuiltInRegistries.ENTITY_TYPE.key()).optionalFieldOf("tag").forGetter(i -> Optional.ofNullable(i.tag))
             ).apply(builder, EntityIngredient::new)
     );

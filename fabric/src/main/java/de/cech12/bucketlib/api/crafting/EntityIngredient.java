@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import de.cech12.bucketlib.BucketLibMod;
 import de.cech12.bucketlib.api.BucketLib;
 import de.cech12.bucketlib.util.BucketLibUtil;
+import de.cech12.bucketlib.util.IngredientUtil;
 import de.cech12.bucketlib.util.RegistryUtil;
 import net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredient;
 import net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredientSerializer;
@@ -51,27 +52,7 @@ public class EntityIngredient implements CustomIngredient {
 
     @Override
     public boolean test(ItemStack itemStack) {
-        if (itemStack == null || itemStack.isEmpty()) {
-            return false;
-        }
-        List<RegistryUtil.BucketEntity> bucketEntities;
-        if (this.entityType != null) {
-            RegistryUtil.BucketEntity bucketEntity = RegistryUtil.getBucketEntity(this.entityType);
-            if (bucketEntity == null) {
-                return false;
-            }
-            bucketEntities = List.of(bucketEntity);
-        } else {
-            bucketEntities = RegistryUtil.getBucketEntities().stream().filter(bucketBlock -> bucketBlock.entityType().is(this.tag)).toList();
-        }
-        if (bucketEntities.isEmpty()) {
-            return false;
-        }
-        RegistryUtil.BucketEntity bucketEntity = bucketEntities.getFirst();
-        if (itemStack.getItem() == bucketEntity.bucketItem()) {
-            return true;
-        }
-        return BucketLibUtil.getEntityType(itemStack) == bucketEntity.entityType();
+        return IngredientUtil.matchesEntity(itemStack, this.entityType, this.tag);
     }
 
     @Override
@@ -126,7 +107,7 @@ public class EntityIngredient implements CustomIngredient {
 
         public static final MapCodec<EntityIngredient> CODEC = RecordCodecBuilder.mapCodec(builder ->
                 builder.group(
-                        Identifier.CODEC.optionalFieldOf("entity").forGetter(i -> Optional.of(BuiltInRegistries.ENTITY_TYPE.getKey(i.entityType))),
+                        Identifier.CODEC.optionalFieldOf("entity").forGetter(i -> Optional.ofNullable(i.entityType).map(BuiltInRegistries.ENTITY_TYPE::getKey)),
                         TagKey.codec(BuiltInRegistries.ENTITY_TYPE.key()).optionalFieldOf("tag").forGetter(i -> Optional.ofNullable(i.tag))
                 ).apply(builder, EntityIngredient::new)
         );
@@ -160,14 +141,8 @@ public class EntityIngredient implements CustomIngredient {
                 TagKey<EntityType<?>> tag = TagKey.create(Registries.ENTITY_TYPE, Identifier.parse(tagId));
                 return new EntityIngredient(tag);
             }
-            if (entity.isEmpty()) {
-                throw new IllegalArgumentException("Cannot create a entity ingredient with no entity or tag.");
-            }
-            Optional<Holder.Reference<EntityType<?>>> entityTypeOptional = BuiltInRegistries.ENTITY_TYPE.get(Identifier.parse(entity));
-            if (entityTypeOptional.isEmpty()) {
-                throw new IllegalArgumentException("Entity type resource location \"" + entity + " \" could not be found.");
-            }
-            return new EntityIngredient(entityTypeOptional.get().value());
+            //no or unknown entity (e.g. of a removed mod): the ingredient matches nothing
+            return new EntityIngredient(entity.isEmpty() ? Optional.empty() : Optional.of(Identifier.parse(entity)), Optional.empty());
         }
 
         private static void write(@NotNull RegistryFriendlyByteBuf buffer, @NotNull EntityIngredient ingredient) {

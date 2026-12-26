@@ -1,64 +1,33 @@
 package de.cech12.bucketlib.util;
 
-import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
-import com.mojang.serialization.Decoder;
-import com.mojang.serialization.DynamicOps;
-import com.mojang.serialization.Encoder;
 import de.cech12.bucketlib.mixin.MobBucketItemAccessor;
 import de.cech12.bucketlib.platform.Services;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.MobBucketItem;
 import net.minecraft.world.item.SolidBucketItem;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class RegistryUtil {
 
-    public static Codec<Fluid> FLUID_CODEC = Codec.of(new Encoder<>() {
-        @Override
-        public <T> DataResult<T> encode(Fluid input, DynamicOps<T> ops, T prefix) {
-            return ops.mergeToPrimitive(prefix, ops.createString(Services.REGISTRY.getFluidLocation(input).toString()));
-        }
-    }, new Decoder<>() {
-        @Override
-        public <T> DataResult<Pair<Fluid, T>> decode(DynamicOps<T> ops, T input) {
-            return DataResult.success(Pair.of(Services.REGISTRY.getFluid(Identifier.parse(ops.getStringValue(input).getOrThrow())), ops.empty()));
-        }
-    });
+    public static final Codec<Fluid> FLUID_CODEC = BuiltInRegistries.FLUID.byNameCodec().validate(fluid -> fluid.isSame(Fluids.EMPTY) ? DataResult.error(() -> "Fluid must not be fluid:empty") : DataResult.success(fluid));
 
-    public static Codec<Block> BLOCK_CODEC = Codec.of(new Encoder<>() {
-        @Override
-        public <T> DataResult<T> encode(Block input, DynamicOps<T> ops, T prefix) {
-            return ops.mergeToPrimitive(prefix, ops.createString(Services.REGISTRY.getBlockLocation(input).toString()));
-        }
-    }, new Decoder<>() {
-        @Override
-        public <T> DataResult<Pair<Block, T>> decode(DynamicOps<T> ops, T input) {
-            return DataResult.success(Pair.of(Services.REGISTRY.getBlock(Identifier.parse(ops.getStringValue(input).getOrThrow())), ops.empty()));
-        }
-    });
+    public static final Codec<Block> BLOCK_CODEC = BuiltInRegistries.BLOCK.byNameCodec().validate(block -> block == Blocks.AIR ? DataResult.error(() -> "Block must not be block:air") : DataResult.success(block));
 
-    public static Codec<EntityType<?>> ENTITY_TYPE_CODEC = Codec.of(new Encoder<>() {
-        @Override
-        public <T> DataResult<T> encode(EntityType<?> input, DynamicOps<T> ops, T prefix) {
-            return ops.mergeToPrimitive(prefix, ops.createString(Services.REGISTRY.getEntityTypeLocation(input).toString()));
-        }
-    }, new Decoder<>() {
-        @Override
-        public <T> DataResult<Pair<EntityType<?>, T>> decode(DynamicOps<T> ops, T input) {
-            return DataResult.success(Pair.of(Services.REGISTRY.getEntityType(Identifier.parse(ops.getStringValue(input).getOrThrow())), ops.empty()));
-        }
-    });
+    public static final Codec<EntityType<?>> ENTITY_TYPE_CODEC = BuiltInRegistries.ENTITY_TYPE.byNameCodec();
 
     private static List<BucketBlock> bucketBlocks;
     private static List<BucketEntity> bucketEntities;

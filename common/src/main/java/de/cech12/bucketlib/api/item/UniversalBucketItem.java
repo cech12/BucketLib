@@ -100,9 +100,9 @@ public class UniversalBucketItem extends Item {
             int fluidTemperature = Services.FLUID.getFluidTemperature(fluid);
             Integer upperCrackingTemperature = getUpperBreakTemperature();
             Integer lowerCrackingTemperature = getLowerBreakTemperature();
-            return isCrackingFluid(fluid)
+            return (isCrackingFluid(fluid)
                     || (upperCrackingTemperature != null && fluidTemperature >= upperCrackingTemperature)
-                    || (lowerCrackingTemperature != null && fluidTemperature <= lowerCrackingTemperature)
+                    || (lowerCrackingTemperature != null && fluidTemperature <= lowerCrackingTemperature))
                     && !BucketLibUtil.isAffectedByInfinityEnchantment(stack);
         }
         return false;
@@ -120,7 +120,7 @@ public class UniversalBucketItem extends Item {
             BucketLib.LOG.error("IllegalArgumentException occurred while trying to get the bucket item of fluid '" + Services.FLUID.getFluidDescription(fluid) + "' [fluid.getBucket()]. BucketLib is not compatible with this fluid. Please contact the mod developer of the mod which adds this fluid!", ex);
             return false;
         }
-        if (bucket == Items.MILK_BUCKET && fluid != Services.FLUID.getMilkFluid()) {
+        if (bucket == Items.MILK_BUCKET && (!Services.FLUID.hasMilkFluid() || fluid != Services.FLUID.getMilkFluid())) {
             return false;
         }
         if (bucket != Items.MILK_BUCKET && (!(bucket instanceof BucketItem) || Services.BUCKET.getFluidOfBucketItem((BucketItem) bucket) != fluid)) {
@@ -236,6 +236,7 @@ public class UniversalBucketItem extends Item {
                 }
                 Tuple<Boolean, ItemStack> result = Services.FLUID.tryPickUpFluid(BucketLibUtil.removeEntityData(itemstack, serverLevel, player, false), player, level, interactionHand, hitBlockPos, hitDirection);
                 if (result.getA()) {
+                    player.awardStat(Stats.ITEM_USED.get(this));
                     return InteractionResult.SUCCESS.heldItemTransformedTo(ItemUtils.createFilledResult(itemstack, player, result.getB()));
                 }
                 //pickup block interaction
@@ -266,12 +267,14 @@ public class UniversalBucketItem extends Item {
                                 //place entity if exists
                                 spawnEntityFromBucket(player, level, itemstack, pos, false);
                             }
+                            player.awardStat(Stats.ITEM_USED.get(this));
                             return InteractionResult.SUCCESS.heldItemTransformedTo(BucketLibUtil.createEmptyResult(itemstack, player, result.getB(), interactionHand));
                         }
                     }
                 } else if (BucketLibUtil.containsEntityType(itemstack)) {
                     //place entity interaction
                     ItemStack emptyBucket = spawnEntityFromBucket(player, level, itemstack, relativeBlockPos, true);
+                    player.awardStat(Stats.ITEM_USED.get(this));
                     return InteractionResult.SUCCESS.heldItemTransformedTo(BucketLibUtil.createEmptyResult(itemstack, player, emptyBucket, interactionHand));
                 } else if (BucketLibUtil.containsBlock(itemstack)) {
                     //place block interaction
@@ -337,7 +340,9 @@ public class UniversalBucketItem extends Item {
         Fluid entityBucketFluid = Services.BUCKET.getFluidOfBucketItem((BucketItem) entity.getBucketItemStack().getItem());
         if (itemStack.getItem() instanceof UniversalBucketItem
                 && entity.isAlive()
-                && entityBucketFluid == containedFluid) {
+                && entityBucketFluid == containedFluid
+                //a bucket with a block or milk has no fluid, but is not empty (e.g. for entities without fluid)
+                && !BucketLibUtil.containsContent(itemStack)) {
             entity.playSound(entity.getPickupSound(), 1.0F, 1.0F);
             ItemStack filledItemStack = BucketLibUtil.addEntityType(itemStack, entity.getType());
             entity.saveToBucketTag(filledItemStack);
@@ -404,6 +409,10 @@ public class UniversalBucketItem extends Item {
             return ItemStack.EMPTY;
         }
         if (BucketLibUtil.isAffectedByInfinityEnchantment(itemStack)) {
+            if (BucketLibUtil.containsEntityType(itemStack)) {
+                //the fluid is infinite, the entity is not: it is used up by the recipe (otherwise it would be duplicated)
+                return BucketLibUtil.removeEntityData(itemStack.copy(), null, null, false); //ServerLevel not available here
+            }
             return itemStack.copy();
         }
         //remove everything from bucket
@@ -452,7 +461,8 @@ public class UniversalBucketItem extends Item {
                 return entityType.is((TagKey<EntityType<?>>) tag);
             }
         }
-        return defaultList != null && defaultList.contains(element);
+        //immutable lists (List.of) throw for contains(null)
+        return element != null && defaultList != null && defaultList.contains(element);
     }
 
     public ResourceKey<CreativeModeTab> getCreativeTab() {
