@@ -132,6 +132,14 @@ ext.jacocoCoverageExcludes = [
 // If the client cannot start, Minecraft shows an error dialog and waits for a click. Without timeout a CI job would hang.
 tasks.withType(JavaExec).matching { it.name == 'runClientGameTest' }.configureEach {
     timeout = java.time.Duration.ofMinutes(10)
+    // a closed game window also ends with exit code 0
+    def report = layout.buildDirectory.file('clientgametest-report.xml').get().asFile
+    doFirst { report.delete() }
+    doLast {
+        if (!report.exists()) {
+            throw new GradleException('The client was closed before the client game tests were finished.')
+        }
+    }
 }
 
 tasks.register('jacocoGameTestReport', JacocoReport) {
