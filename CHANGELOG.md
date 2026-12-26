@@ -3,7 +3,7 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) and this project adheres to [this versioning scheme](https://gist.github.com/cech12/69319028e88c50349a6b044000a6607b).
 
-## [Unreleased]
+## [1.21.11-4.7.2.2] - 2026-12-26
 ### Fixed
 - Fluids without block (e.g. gases of other mods) were lost and removed the water or plant at the position when a bucket or dispenser tried to place them (Fabric) #140
 - Buckets with a fluid without texture looked empty, now they show the missing texture (Fabric)
