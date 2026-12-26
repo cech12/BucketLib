@@ -2,9 +2,9 @@ package de.cech12.bucketlib.api.crafting;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import de.cech12.bucketlib.BucketLibMod;
 import de.cech12.bucketlib.api.BucketLib;
-import de.cech12.bucketlib.platform.Services;
+import de.cech12.bucketlib.util.BucketLibUtil;
+import de.cech12.bucketlib.util.IngredientUtil;
 import net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredient;
 import net.fabricmc.fabric.api.recipe.v1.ingredient.CustomIngredientSerializer;
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
@@ -20,13 +20,11 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -67,6 +65,10 @@ public class FluidIngredient implements CustomIngredient {
         if (itemStack == null || itemStack.isEmpty()) {
             return false;
         }
+        //like vanilla fish buckets, buckets with an entity are no fluid buckets for recipes (crafting would destroy the entity)
+        if (BucketLibUtil.containsEntityType(itemStack)) {
+            return false;
+        }
         Identifier location = BuiltInRegistries.ITEM.getKey(itemStack.getItem());
         //Mekansim tanks are not compatible: https://github.com/cech12/BucketLib/issues/55 | https://github.com/mekanism/Mekanism/issues/8335
         if ("mekanism".equals(location.getNamespace()) && (itemStack.getCraftingRemainder() == null || itemStack.getCraftingRemainder().count() < 1)) {
@@ -90,28 +92,7 @@ public class FluidIngredient implements CustomIngredient {
     @Override
     public Stream<Holder<Item>> items() {
         if (this.matchingStacks == null) {
-            this.matchingStacks = new ArrayList<>();
-            List<Fluid> fluids = new ArrayList<>();
-            if (this.tag != null) {
-                BuiltInRegistries.FLUID.getTagOrEmpty(this.tag).forEach(fluid -> fluids.add(fluid.value()));
-            } else if (this.fluid != null) {
-                fluids.add(this.fluid);
-            }
-            for (Fluid fluid : fluids) {
-                //vanilla bucket
-                Item bucketItem = fluid.getBucket();
-                if (!(bucketItem instanceof BucketItem) || Services.BUCKET.getFluidOfBucketItem((BucketItem) bucketItem) != fluid) {
-                    continue; //skip fluids that have no vanilla bucket
-                }
-                this.matchingStacks.add(Holder.direct(bucketItem));
-                //bucket lib buckets
-                BucketLibMod.getRegisteredBuckets().forEach(universalBucketItem -> {
-                    if (universalBucketItem.canHoldFluid(fluid)) {
-                        //this.matchingStacks.add(BucketLibUtil.addFluid(new ItemStack(universalBucketItem), fluid));
-                        this.matchingStacks.add(Holder.direct(universalBucketItem));
-                    }
-                });
-            }
+            this.matchingStacks = IngredientUtil.getFluidItems(this.fluid, this.tag);
         }
         return this.matchingStacks.stream();
     }
@@ -133,7 +114,7 @@ public class FluidIngredient implements CustomIngredient {
 
         private static final MapCodec<FluidIngredient> CODEC = RecordCodecBuilder.mapCodec(builder ->
                 builder.group(
-                        Identifier.CODEC.optionalFieldOf("fluid").forGetter(i -> Optional.of(BuiltInRegistries.FLUID.getKey(i.fluid))),
+                        Identifier.CODEC.optionalFieldOf("fluid").forGetter(i -> Optional.ofNullable(i.fluid).map(BuiltInRegistries.FLUID::getKey)),
                         TagKey.codec(BuiltInRegistries.FLUID.key()).optionalFieldOf("tag").forGetter(i -> Optional.ofNullable(i.tag))
                 ).apply(builder, FluidIngredient::new)
         );
@@ -167,14 +148,8 @@ public class FluidIngredient implements CustomIngredient {
                 TagKey<Fluid> tag = TagKey.create(Registries.FLUID, Identifier.parse(tagId));
                 return new FluidIngredient(tag);
             }
-            if (fluid.isEmpty()) {
-                throw new IllegalArgumentException("Cannot create a fluid ingredient with no fluid or tag.");
-            }
-            Optional<Holder.Reference<Fluid>> fluidOptional = BuiltInRegistries.FLUID.get(Identifier.parse(fluid));
-            if (fluidOptional.isEmpty()) {
-                throw new IllegalArgumentException("Fluid resource location \"" + fluid + " \" could not be found.");
-            }
-            return new FluidIngredient(fluidOptional.get().value());
+            //no or unknown fluid (e.g. of a removed mod): the ingredient matches nothing
+            return new FluidIngredient(fluid.isEmpty() ? Optional.empty() : Optional.of(Identifier.parse(fluid)), Optional.empty());
         }
 
         private static void write(@NotNull RegistryFriendlyByteBuf buffer, @NotNull FluidIngredient ingredient) {

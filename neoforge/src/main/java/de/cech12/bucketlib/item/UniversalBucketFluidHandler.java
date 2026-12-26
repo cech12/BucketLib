@@ -1,10 +1,14 @@
 package de.cech12.bucketlib.item;
 
 import de.cech12.bucketlib.BucketLibMod;
+import de.cech12.bucketlib.api.BucketLib;
+import de.cech12.bucketlib.api.BucketLibComponents;
 import de.cech12.bucketlib.api.item.UniversalBucketItem;
 import de.cech12.bucketlib.util.BucketLibUtil;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.fluids.FluidType;
@@ -45,9 +49,25 @@ public class UniversalBucketFluidHandler extends ItemAccessFluidHandler {
     }
 
     @Override
+    protected ItemResource update(@NotNull ItemResource accessResource, int index, @NotNull FluidResource newResource, int newAmount) {
+        ItemResource updated = super.update(accessResource, index, newResource, newAmount);
+        //a bucket filled with the milk fluid (e.g. by a tank of another mod) is a milk bucket (like BucketLibUtil.addMilk)
+        if (updated != null && newAmount > 0 && NeoForgeMod.MILK.isBound() && newResource.getFluid().isSame(NeoForgeMod.MILK.get()) && !BucketLibUtil.containsMilk(updated)) {
+            CompoundTag tag = updated.getOrDefault(BucketLibComponents.BUCKET_CONTENT, CustomData.EMPTY).copyTag();
+            tag.putString(BucketLib.BUCKET_CONTENT_TAG, BucketLibUtil.MILK_LOCATION.toString());
+            updated = updated.with(BucketLibComponents.BUCKET_CONTENT, CustomData.of(tag));
+        }
+        return updated;
+    }
+
+    @Override
     public boolean isValid(int index, @NotNull FluidResource resource) {
         //only if the container can hold the fluid
         if (validItem instanceof UniversalBucketItem bucketItem && resource.getFluid() != Fluids.EMPTY && !bucketItem.canHoldFluid(resource.getFluid())) {
+            return false;
+        }
+        //buckets that cannot milk entities cannot hold milk (like milking, the creative tab and the milk recipes)
+        if (validItem instanceof UniversalBucketItem bucketItem && !bucketItem.canMilkEntities() && NeoForgeMod.MILK.isBound() && resource.getFluid().isSame(NeoForgeMod.MILK.get())) {
             return false;
         }
         //only fill the bucket, if there is no entity in the bucket
@@ -56,6 +76,10 @@ public class UniversalBucketFluidHandler extends ItemAccessFluidHandler {
         }
         //only fill the bucket, if there is no milk inside it.
         if (BucketLibUtil.containsMilk(itemAccess.getResource())) {
+            return false;
+        }
+        //only fill the bucket, if there is no block (e.g. powder snow) inside it
+        if (BucketLibUtil.containsBlock(itemAccess.getResource())) {
             return false;
         }
         return super.isValid(index, resource);

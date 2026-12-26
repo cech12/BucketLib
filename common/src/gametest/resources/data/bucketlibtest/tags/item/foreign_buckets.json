@@ -1,0 +1,10 @@
+{
+  "values": [
+    "minecraft:glass_bottle",
+    "bucketlibtest:test_bucket",
+    "minecraft:water_bucket",
+    "minecraft:milk_bucket",
+    "minecraft:powder_snow_bucket",
+    "minecraft:salmon_bucket"
+  ]
+}
