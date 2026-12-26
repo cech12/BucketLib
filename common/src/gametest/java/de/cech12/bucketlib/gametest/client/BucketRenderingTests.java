@@ -43,8 +43,8 @@ import java.util.function.IntPredicate;
  */
 public final class BucketRenderingTests {
 
-    /** allowed difference per color channel (rounding) */
-    private static final int TOLERANCE = 2;
+    /** allowed difference per color channel (rounding, item light of Minecraft 1.21.11: white is drawn as 0xFC) */
+    private static final int TOLERANCE = 4;
     /** number of pixels that must have the color of the content in the world */
     private static final int MIN_VISIBLE_PIXELS = 50;
 

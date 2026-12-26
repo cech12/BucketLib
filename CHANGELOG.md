@@ -5,6 +5,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 
 ## [Unreleased]
 ### Fixed
+- Buckets with a fluid without texture looked empty, now they show the missing texture (Fabric)
 - Hoppers could not take empty buckets out of the fuel slot of furnaces (all loaders)
 - single buckets were lost when a dispenser filled or emptied them (NeoForge) #128
 - The model of buckets with a fluid was created again for each frame, which needed more and more memory #131

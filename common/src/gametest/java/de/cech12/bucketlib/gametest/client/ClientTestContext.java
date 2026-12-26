@@ -100,7 +100,7 @@ public final class ClientTestContext {
 
     /** Leaves the world and deletes it. */
     public void leaveWorld() {
-        this.run(this.minecraft::disconnectWithSavingScreen);
+        this.run(() -> this.minecraft.disconnectFromWorld(net.minecraft.client.multiplayer.ClientLevel.DEFAULT_QUIT_MESSAGE));
         this.waitFor("player left the world", () -> this.minecraft.player == null && this.minecraft.getSingleplayerServer() == null);
         try (LevelStorageSource.LevelStorageAccess access = this.minecraft.getLevelSource().createAccess(this.worldId)) {
             access.deleteLevel();
