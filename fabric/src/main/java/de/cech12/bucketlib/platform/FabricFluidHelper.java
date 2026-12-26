@@ -243,9 +243,14 @@ public class FabricFluidHelper implements IFluidHelper {
             level.playSound(player, pos, FluidVariantAttributes.getEmptySound(FluidVariant.of(fluid)), SoundSource.BLOCKS, 1.0F, 1.0F);
             return new Tuple<>(true, BucketLibUtil.removeFluid(stack, serverLevel, player));
         }
+        BlockState fluidBlock = fluid.defaultFluidState().createLegacyBlock();
+        if (fluidBlock.isAir()) {
+            //fluids without block (e.g. gases) cannot be placed, otherwise the block at the position would be removed
+            return new Tuple<>(false, stack);
+        }
         //air / replaceable block interaction
         if (state.isAir() || state.canBeReplaced(fluid) || (!state.getFluidState().isEmpty() && !(block instanceof LiquidBlockContainer))) {
-            if (level.setBlock(pos, fluid.defaultFluidState().createLegacyBlock(), 11) || state.getFluidState().isSource()) {
+            if (level.setBlock(pos, fluidBlock, 11) || state.getFluidState().isSource()) {
                 level.playSound(player, pos, FluidVariantAttributes.getEmptySound(FluidVariant.of(fluid)), SoundSource.BLOCKS, 1.0F, 1.0F);
                 return new Tuple<>(true, BucketLibUtil.removeFluid(stack, serverLevel, player));
             }
