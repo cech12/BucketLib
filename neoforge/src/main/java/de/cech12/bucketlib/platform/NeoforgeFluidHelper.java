@@ -9,6 +9,7 @@ import net.minecraft.core.dispenser.BlockSource;
 import net.minecraft.core.dispenser.DispenseBehavior;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -87,7 +88,7 @@ public class NeoforgeFluidHelper implements IFluidHelper {
 
     @Override
     public DispenseBehavior.DispenseResult dispenseFluidContainer(BlockSource source, ItemStack stack) {
-        if (BucketLibUtil.containsMilk(stack)) {
+        if (BucketLibUtil.containsMilk(stack) || containsFluidWithoutBlock(stack)) {
             return DispenseBehavior.DispenseResult.failure();
         }
         BlockPos target = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
@@ -155,14 +156,20 @@ public class NeoforgeFluidHelper implements IFluidHelper {
         return new FluidInteractionResult(!pickedFluidStack.isEmpty(), access.getResource().toStack());
     }
 
+    /** NeoForge's FluidUtil does not check that a fluid has a block (e.g. gases) and would place air instead. */
+    private boolean containsFluidWithoutBlock(ItemStack stack) {
+        Fluid fluid = getContainedFluid(stack);
+        return fluid != Fluids.EMPTY && fluid.defaultFluidState().createLegacyBlock().isAir();
+    }
+
     private boolean waterEvaporates(ItemStack stack, Level level, BlockPos pos) {
         return level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos)
-                && getContainedFluid(stack) == Fluids.WATER;
+                && getContainedFluid(stack).builtInRegistryHolder().is(FluidTags.WATER);
     }
 
     @Override
     public FluidInteractionResult tryPlaceFluid(ItemStack stack, Player player, Level level, InteractionHand interactionHand, BlockPos pos) {
-        if (BucketLibUtil.containsMilk(stack)) {
+        if (BucketLibUtil.containsMilk(stack) || containsFluidWithoutBlock(stack)) {
             return new FluidInteractionResult(false, stack);
         }
         // NeoForge's FluidUtil only checks custom vaporization hooks. Vanilla also checks the dimension.

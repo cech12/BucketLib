@@ -88,6 +88,8 @@ public final class TestFluids {
 
     /** hot glowing gas with own bucket (temperature 2000, light level 10, lighter than air) */
     public static final Definition HOT_GAS = new Definition("hot_gas", BucketKind.OWN_BUCKET, 2000, 10, true);
+    /** fluid with own bucket and block that is in the water tag */
+    public static final Definition WATER_LIKE_FLUID = new Definition("water_like_fluid", BucketKind.OWN_BUCKET, 300, 0, false);
     /** fluid without bucket */
     public static final Definition NO_BUCKET_FLUID = new Definition("no_bucket_fluid", BucketKind.NO_BUCKET, 300, 0, false);
     /** fluid whose bucket is the water bucket */
@@ -98,7 +100,7 @@ public final class TestFluids {
     public static final Definition THROWING_BUCKET_FLUID = new Definition("throwing_bucket_fluid", BucketKind.THROWING, 300, 0, false);
 
     /** all test fluids in registration order */
-    public static final List<Definition> ALL = List.of(HOT_GAS, NO_BUCKET_FLUID, FOREIGN_BUCKET_FLUID, MILK_BUCKET_FLUID, THROWING_BUCKET_FLUID);
+    public static final List<Definition> ALL = List.of(HOT_GAS, WATER_LIKE_FLUID, NO_BUCKET_FLUID, FOREIGN_BUCKET_FLUID, MILK_BUCKET_FLUID, THROWING_BUCKET_FLUID);
 
     /**
      * true in the game test runs (system property {@code bucketlibtest.gameTestRun}, set by the gametest runs of the
@@ -175,7 +177,8 @@ public final class TestFluids {
 
         @Override
         protected BlockState createLegacyBlock(FluidState fluidState) {
-            return Blocks.AIR.defaultBlockState();
+            // only the water like fluid has a block (any block that is easy to recognize), the others cannot be placed
+            return (this.definition == WATER_LIKE_FLUID ? Blocks.GLASS : Blocks.AIR).defaultBlockState();
         }
 
         @Override
