@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 - Updated Fabric and NeoForge builds to Minecraft 26.4.
 
 ### Fixed
+- The model of buckets with a fluid was created again for each frame, which needed more and more memory #131
 - Bucket filling recipes of data packs prevented the server start and world loading since Minecraft 26.3 ("Components not bound yet")
 - Bucket filling recipes whose buckets cannot hold the content (e.g. because of their config) no longer cause an error; they match nothing and are not displayed
 - Bucket filling recipes report missing fluid, block or entity fields
