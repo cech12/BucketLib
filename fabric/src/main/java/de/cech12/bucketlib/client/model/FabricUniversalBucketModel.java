@@ -76,6 +76,9 @@ public class FabricUniversalBucketModel extends UniversalBucketModel {
     }
 
     private static BakedQuad.MaterialInfo noEmissivity(BakedQuad.MaterialInfo materialInfo) {
+        if (!TextureAtlas.LOCATION_BLOCKS.equals(materialInfo.sprite().atlasLocation())) {
+            return materialInfo; //e.g. the missing texture of a fluid without texture is part of the item atlas in Minecraft 26.1
+        }
         return new BakedQuad.MaterialInfo(
                 materialInfo.sprite(),
                 materialInfo.layer(),
