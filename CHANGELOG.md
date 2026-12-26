@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 - updated NeoForge to 26.1.2.74
 
 ### Fixed
+- Fluids without block (e.g. gases of other mods) were lost and removed the water or plant at the position when a bucket or dispenser tried to place them (Fabric) #140
 - Buckets with a fluid without texture showed a wrong part of the block textures instead of the missing texture (Fabric)
 - dispensers destroyed a single bucket when it was filled with a fluid or emptied, this bug of NeoForge is fixed since 26.1.2.74 (NeoForge) #128
 - The model of buckets with a fluid was created again for each frame, which needed more and more memory #131
