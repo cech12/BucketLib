@@ -47,6 +47,8 @@ public final class ModdedFluidTests {
         tests.add("modded_fluid/fluid_with_milk_bucket_cannot_be_held", ModdedFluidTests::fluidWithMilkBucketCannotBeHeld);
         tests.add("modded_fluid/fluid_whose_bucket_throws_cannot_be_held", ModdedFluidTests::fluidWhoseBucketThrowsCannotBeHeld);
         tests.add("modded_fluid/water_like_fluid_evaporates_in_the_nether", ModdedFluidTests::waterLikeFluidEvaporatesInTheNether);
+        tests.add("modded_fluid/fluid_without_block_is_not_placed", ModdedFluidTests::fluidWithoutBlockIsNotPlaced);
+        tests.add("modded_fluid/dispenser_does_not_place_fluid_without_block", ModdedFluidTests::dispenserDoesNotPlaceFluidWithoutBlock);
         tests.add("modded_fluid/creative_tab_lists_only_holdable_fluids", ModdedFluidTests::creativeTabListsOnlyHoldableFluids);
         tests.add("modded_fluid/fluid_ingredient_with_modded_fluids", ModdedFluidTests::fluidIngredientWithModdedFluids);
         tests.add("modded_fluid/incompatible_fluid_source_is_not_picked_up", ModdedFluidTests::incompatibleFluidSourceIsNotPickedUp);
@@ -176,6 +178,43 @@ public final class ModdedFluidTests {
         helper.assertTrue(placed.success() && BucketLibUtil.isEmpty(placed.stack()), "bucket is not empty in the overworld: " + TestUtils.describe(placed.stack()));
         helper.assertBlockPresent(fluid.defaultFluidState().createLegacyBlock().getBlock(), TestUtils.CENTER);
         helper.succeed();
+    }
+
+    /** A fluid without block (e.g. a gas) cannot be placed: the block at the position stays and the bucket keeps the fluid. */
+    public static void fluidWithoutBlockIsNotPlaced(GameTestHelper helper) {
+        Fluid gas = TestFluids.HOT_GAS.fluid();
+        helper.assertTrue(gas.defaultFluidState().createLegacyBlock().isAir(), "test setup broken: hot gas has a block");
+        var pos = TestUtils.CENTER;
+        for (var block : List.of(Blocks.AIR, Blocks.WATER, Blocks.SHORT_GRASS)) {
+            helper.setBlock(pos.below(), Blocks.GRASS_BLOCK);
+            helper.setBlock(pos, block);
+            ServerPlayer player = TestUtils.player(helper, GameType.SURVIVAL, TestUtils.withFluid(TestBuckets.TEST_BUCKET, gas));
+            TestUtils.lookDownAt(helper, player, pos);
+            TestUtils.use(helper, player);
+            helper.assertBlockPresent(block, pos);
+            TestUtils.assertEquals(helper, BucketLibUtil.getFluid(player.getMainHandItem()), gas, "fluid in the bucket after using it at " + block);
+        }
+        helper.succeed();
+    }
+
+    /** A dispenser does not place a fluid without block: the block in front stays and the filled bucket is dropped. */
+    public static void dispenserDoesNotPlaceFluidWithoutBlock(GameTestHelper helper) {
+        Fluid gas = TestFluids.HOT_GAS.fluid();
+        var target = new net.minecraft.core.BlockPos(2, 1, 2);
+        var dispenserPos = new net.minecraft.core.BlockPos(2, 1, 1);
+        helper.setBlock(target, Blocks.WATER);
+        helper.setBlock(dispenserPos, Blocks.DISPENSER.defaultBlockState().setValue(net.minecraft.world.level.block.DispenserBlock.FACING, net.minecraft.core.Direction.SOUTH));
+        var dispenser = helper.getBlockEntity(dispenserPos, net.minecraft.world.level.block.entity.DispenserBlockEntity.class);
+        dispenser.setItem(0, TestUtils.withFluid(TestBuckets.TEST_BUCKET, gas));
+        helper.setBlock(dispenserPos.west(), Blocks.REDSTONE_BLOCK);
+        helper.runAfterDelay(5, () -> {
+            helper.assertBlockPresent(Blocks.WATER, target);
+            helper.assertTrue(dispenser.isEmpty(), "bucket was not dropped: " + TestUtils.describe(dispenser.getItem(0)));
+            boolean dropped = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, helper.getBounds()).stream()
+                    .anyMatch(entity -> BucketLibUtil.getFluid(entity.getItem()) == gas);
+            helper.assertTrue(dropped, "no bucket with the hot gas was dropped");
+            helper.succeed();
+        });
     }
 
     /** The creative tab lists the modded fluids with own bucket, but no fluid without usable bucket. */
