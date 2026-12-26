@@ -108,7 +108,7 @@ jacoco {
 }
 
 afterEvaluate {
-    tasks.withType(JavaExec).matching { it.name.startsWith('run') && it.name.contains('GameTestServer') }.configureEach { run ->
+    tasks.withType(JavaExec).matching { it.name.startsWith('run') && (it.name.contains('GameTestServer') || it.name == 'runClientGameTest') }.configureEach { run ->
         jacoco.applyTo(run)
         run.jacoco {
             destinationFile = layout.buildDirectory.file("jacoco/${run.name}.exec").get().asFile
@@ -116,7 +116,7 @@ afterEvaluate {
             excludes = ['de.cech12.bucketlib.gametest.*', 'de.cech12.bucketlib.mixin.*']
             includeNoLocationClasses = true
         }
-        run.finalizedBy('jacocoGameTestReport')
+        run.finalizedBy(run.name == 'runClientGameTest' ? 'jacocoClientGameTestReport' : 'jacocoGameTestReport')
     }
 }
 
@@ -129,19 +129,41 @@ ext.jacocoCoverageExcludes = [
         'de/cech12/bucketlib/platform/*ClientHelper*',
 ]
 
+// If the client cannot start, Minecraft shows an error dialog and waits for a click. Without timeout a CI job would hang.
+tasks.withType(JavaExec).matching { it.name == 'runClientGameTest' }.configureEach {
+    timeout = java.time.Duration.ofMinutes(10)
+}
+
 tasks.register('jacocoGameTestReport', JacocoReport) {
-    group = 'verification'
     description = 'Creates the code coverage report of the last game test run (runGameTestServer).'
     executionData.from(fileTree(layout.buildDirectory.dir('jacoco')).include('run*GameTestServer*.exec'))
-    sourceDirectories.from(sourceSets.main.java.srcDirs, project(':common').sourceSets.main.java.srcDirs)
     classDirectories.from(sourceSets.main.output.classesDirs.collect { dir ->
         fileTree(dir) { exclude jacocoCoverageExcludes }
     })
     reports {
-        xml.required = true
-        html.required = true
         html.outputLocation = layout.buildDirectory.dir('reports/jacoco/gametest/html')
         xml.outputLocation = layout.buildDirectory.file('reports/jacoco/gametest/jacoco.xml')
+    }
+}
+
+tasks.register('jacocoClientGameTestReport', JacocoReport) {
+    description = 'Creates the code coverage report (client classes only) of the last client game test run (runClientGameTest).'
+    executionData.from(fileTree(layout.buildDirectory.dir('jacoco')).include('runClientGameTest.exec'))
+    classDirectories.from(sourceSets.main.output.classesDirs.collect { dir ->
+        fileTree(dir) { include 'de/cech12/bucketlib/client/**' }
+    })
+    reports {
+        html.outputLocation = layout.buildDirectory.dir('reports/jacoco/clientgametest/html')
+        xml.outputLocation = layout.buildDirectory.file('reports/jacoco/clientgametest/jacoco.xml')
+    }
+}
+
+tasks.withType(JacocoReport).matching { it.name in ['jacocoGameTestReport', 'jacocoClientGameTestReport'] }.configureEach {
+    group = 'verification'
+    sourceDirectories.from(sourceSets.main.java.srcDirs, project(':common').sourceSets.main.java.srcDirs)
+    reports {
+        xml.required = true
+        html.required = true
     }
     onlyIf { !executionData.filter { it.exists() }.isEmpty() }
     def projectName = project.name

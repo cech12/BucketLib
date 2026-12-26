@@ -1,13 +1,20 @@
 # Testing
 
 BucketLib is tested with GameTests on Fabric and NeoForge (NeoForge twice: without and with the NeoForge milk fluid).
-They run in CI in the build job (`gametest: true`); publishing needs build, game tests and the server start test.
+They run in CI in the build job (`gametest: true`). The rendering of the buckets is tested with client game tests in a
+real game client (CI job "Client Game Test"). Publishing needs build, all game tests and the server start test.
 
 ```bash
 ./gradlew runGameTestServer            # all loaders (NeoForge also runs runGameTestServerMilk)
 ./gradlew :fabric:runGameTestServer
 ./gradlew :neoforge:runGameTestServer
+./gradlew runClientGameTest            # client game tests, all loaders (also :fabric: or :neoforge:)
 ```
+
+The client game tests open a game window for each loader, which closes itself afterward. Do not click or type in it.
+Without a display use `xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest` (needs the package
+`mesa-vulkan-drivers`). Report: `<loader>/build/clientgametest-report.xml`, all screenshots of the tests:
+`<loader>/build/clientgametest-screenshots/`.
 
 Reports: `<loader>/build/gametest-report.xml` (`gametest-milk-report.xml`), code coverage (JaCoCo, BucketLib classes
 without client code and mixin classes): `<loader>/build/reports/jacoco/gametest/html/index.html`.
@@ -23,6 +30,10 @@ common/src/gametest/java/.../gametest/   test logic (vanilla + BucketLib API onl
   ExpectedLogs                           hides log errors that tests provoke on purpose (and counts them)
   IGameTestPlatform                      loader specific operations (config, fluid API, ingredient sync, enchanting)
   tests/*Tests                           the tests, grouped by feature
+  client/BucketRenderingTests            the client game tests
+  client/ClientGameTestRunner            runs the client tests, writes the report and closes the game
+  client/ClientTestContext               creates the test world, renders items and takes screenshots
+  client/ItemScreen, RenderedItem        shows enlarged items, reads their pixels
 common/src/gametest/resources/           test instances, environments, test mod assets/data
 <loader>/src/gametest/                   thin adapter: test mod registration + IGameTestPlatform, loader specific recipes
 ```
@@ -44,12 +55,14 @@ started by hand.
    `KnownIssues.run(helper, "KI-<n> ...", <platforms>, () -> ...)` and list it below. The test passes while the bug
    exists and fails as soon as it is fixed, then remove the marker.
 
-## Known issues (marked with `KnownIssues`)
+Client game tests are added to `BucketRenderingTests.tests()`. Their known issues are listed in
+`BucketRenderingTests.knownIssues()` and work the same way: the test passes while the bug exists.
 
-There are currently no known issues. New ones are listed in this table:
+## Known issues (marked with `KnownIssues`)
 
 | Id | Issue | Loader | Description | Test |
 |---|---|---|---|---|
+| KI-25 | #131 | all | The model of buckets with a fluid is baked again for each frame, and the cache grows | `model/unchanged_fluid_buckets_keep_their_model` (client) |
 
 All known issues are confirmed by the game test runs of all loaders (a marker fails as soon as its bug is fixed).
 Every known issue has a GitHub issue (column "Issue").
@@ -72,6 +85,24 @@ All test names are relative to `bucketlib:`. Every test runs on Fabric and NeoFo
 | Recipes | `ingredient/*`, `recipe/*`, `codec/*` | all ingredient types (tags with several entries, public API constructors), crafting remainders, cake recipe, bucket filling recipes, dyeing, repairing, json and network codecs |
 | Fluids of other mods | `modded_fluid/*` | test fluids: own bucket and attributes (temperature, light, gas, name), no bucket, bucket of another fluid, milk bucket, throwing `getBucket()`, incompatible fluid source block |
 | Resources, setup | `resources/*`, `meta/*` | translations, textures, test buckets, cooking fuel, every test function has an instance, KnownIssues marker, milk fluid of the NeoForge runs |
+
+### Client game tests
+
+Only Fabric offers an API for client game tests, so a small runner executes the same tests on every loader. In the gui
+the rendered pixels are compared with the pixels of the textures. In the world only the color of the content is checked.
+
+| What is checked | Tests |
+|---|---|
+| Every test bucket has a model and a particle texture for every display context | `model/every_bucket_has_a_model` |
+| The baked models are reused | `model/unchanged_buckets_keep_their_model`, `model/unchanged_fluid_buckets_keep_their_model` |
+| Empty bucket, water, lava: the fluid is drawn exactly in the area of the fluid mask | `gui/empty`, `gui/water_and_lava` |
+| Fluid that is lighter than air: the bucket is upside down | `gui/lighter_than_air_fluid_is_upside_down` |
+| Milk, powder snow, entities (lower base texture), content without texture | `gui/milk_powder_snow_and_entities`, `gui/content_without_texture` |
+| Cracked texture: temperatures, cracking fluids, config change, Infinity | `gui/cracked*`, `gui/not_cracked_with_infinity` |
+| Dyed bucket: default color, dye, the content is not dyed | `gui/dyed` |
+| Everything looks the same after a resource reload (F3+T) | `gui/same_after_resource_reload` |
+| Bucket in the hand and dropped item | `world/in_hand`, `world/dropped` |
+| Luminous fluids glow in the dark (NeoForge only, on Fabric they look like vanilla buckets) | `world/luminous_fluid_glows_in_the_dark` |
 
 ## Bucket filling and transfer regressions
 
@@ -107,11 +138,14 @@ Every game test run is measured with JaCoCo (only BucketLib classes):
 | `<loader>/build/reports/jacoco/gametest/html/index.html` | common + loader specific classes of one loader |
 | `build/reports/jacoco/gametest/html/index.html` (`./gradlew jacocoMergedGameTestReport`) | common classes, merged over all loaders |
 
+The client game tests have their own report with the client classes only:
+`<loader>/build/reports/jacoco/clientgametest/html/index.html`.
+
 The old test suites of Ceramic Bucket (`CeramicBucket/forge/src/test`) and the former Forge tests of BucketLib
 (`forge/src/test`) were compared with these tests; all applicable cases are part of the feature tests above (cases for
 removed Minecraft mechanics are obsolete).
 
-Excluded: client only code (models, tints, JEI, REI, ModMenu) and mixin classes (their code is merged into Minecraft
+Excluded from the server reports: client only code (models, tints, JEI, REI, ModMenu) and mixin classes (their code is merged into Minecraft
 classes, the tests check their behavior). On NeoForge `UniversalBucketItem` is changed by a mixin, so it is excluded from the NeoForge report and only
 measured by the Fabric run (the mixin adds the NeoForge methods `supportsEnchantment`/`isPrimaryItemFor`; the Mixin
 session id differs per run, so even the dumped classes of two runs do not match). Declaring both methods directly in
@@ -124,8 +158,9 @@ as the bugs are fixed), code that only runs on clients (`CommonLoader.createLoot
 ## CI
 
 `.github/workflows/cicd-workflow.yml` runs build and game tests in one job (`gametest: true` of the shared build
-workflow of cech12/MinecraftModActions), then the server start test of the release jars (Fabric, NeoForge). Publishing
-on a tag needs both. `server-starttest-newest.yml` runs the server start test weekly with the newest versions.
+workflow of cech12/MinecraftModActions), then the client game tests (virtual display, Vulkan software rendering;
+screenshots in the artifact "client-gametest") and the server start test of the release jars (Fabric, NeoForge).
+Publishing on a tag needs all of them. `server-starttest-newest.yml` runs the server start test weekly with the newest versions.
 
 ## Log output
 
@@ -137,7 +172,8 @@ log a stack trace for every bucket when the creative tabs are built). REI is not
 
 ## Not tested automatically
 
-Client only code (bucket model/textures, fluid tint, JEI, REI, ModMenu config screen, `RegistryUtil.getRegistryAccess`)
-cannot run on a game test server; check it manually in the client runs (test buckets of `bucketlibtest`).
+JEI, REI and the ModMenu config screen are not tested, check them manually in the client runs (test buckets of
+`bucketlibtest`). The client game tests also do not cover the textures and tints of real fluids of other mods, the
+NeoForge milk fluid, item frames, the third person view, the enchantment glint and hardware accelerated rendering.
 Note: since Minecraft 26.3 dyeing needs a `minecraft:crafting_dye` recipe per bucket (the tag `#minecraft:dyeable` is
 not enough), see `data/bucketlibtest/recipe/colored_bucket_dyed.json`.

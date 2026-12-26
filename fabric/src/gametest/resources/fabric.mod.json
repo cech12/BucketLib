@@ -9,6 +9,9 @@
   "entrypoints": {
     "main": [
       "de.cech12.bucketlib.gametest.FabricGameTestAdapter"
+    ],
+    "client": [
+      "de.cech12.bucketlib.gametest.FabricClientGameTestAdapter"
     ]
   },
   "depends": {

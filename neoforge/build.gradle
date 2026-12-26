@@ -69,6 +69,14 @@ neoForge {
             systemProperty('bucketlibtest.gameTestRun', 'true')
             programArguments.addAll '--tests', "${mod_id}:*".toString(), '--report', file('build/gametest-milk-report.xml').getAbsolutePath()
         }
+        // client game tests (see TESTING.md): ./gradlew :neoforge:runClientGameTest
+        clientGameTest {
+            client()
+            sourceSet = sourceSets.gametest
+            gameDirectory = this.mkdir(this.file("runs/clientgametest"))
+            loadedMods = [mods."${mod_id}", mods."${mod_id}test"]
+            systemProperty('bucketlibtest.clientgametest.report', file('build/clientgametest-report.xml').getAbsolutePath())
+        }
         data {
             clientData()
             gameDirectory = this.mkdir(this.file("runs/data"))
@@ -94,6 +102,15 @@ tasks.named('runGameTestServer') {
 }
 tasks.named('runGameTestServerMilk') {
     mustRunAfter 'runGameTestServer'
+}
+
+// The loading window of NeoForge needs OpenGL and shows an error dialog without it (CI: virtual display with Vulkan only).
+tasks.named('runClientGameTest') {
+    def fmlConfig = file('runs/clientgametest/config/fml.toml')
+    doFirst {
+        fmlConfig.parentFile.mkdirs()
+        fmlConfig.text = 'earlyWindowControl = false\n'
+    }
 }
 
 // Implement mcgradleconventions loader attribute
