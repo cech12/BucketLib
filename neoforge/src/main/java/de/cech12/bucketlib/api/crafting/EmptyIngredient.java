@@ -2,21 +2,17 @@ package de.cech12.bucketlib.api.crafting;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import de.cech12.bucketlib.BucketLibMod;
-import de.cech12.bucketlib.api.item.UniversalBucketItem;
-import de.cech12.bucketlib.util.BucketLibUtil;
+import de.cech12.bucketlib.util.IngredientUtil;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.crafting.ICustomIngredient;
 import net.neoforged.neoforge.common.crafting.IngredientType;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -24,11 +20,14 @@ public class EmptyIngredient implements ICustomIngredient {
 
     protected Item item;
     protected TagKey<Item> tag;
+    /** id of the item (also if the item is unknown, e.g. of a removed mod) */
+    private Identifier itemId;
     private Holder<Item>[] matchingStacks;
 
     public EmptyIngredient(Item item, TagKey<Item> tag) {
         this.item = item;
         this.tag = tag;
+        this.itemId = item != null ? BuiltInRegistries.ITEM.getKey(item) : null;
     }
 
     public EmptyIngredient(Item item) {
@@ -44,42 +43,20 @@ public class EmptyIngredient implements ICustomIngredient {
     }
 
     public EmptyIngredient(Optional<Identifier> itemOptional, Optional<TagKey<Item>> tagOptional) {
-        this(itemOptional.map(BuiltInRegistries.ITEM::get).filter(Optional::isPresent).map(itemReference -> itemReference.get().value()).orElse(null), tagOptional.orElse(null));
+        this(itemOptional.map(BuiltInRegistries.ITEM::get).filter(Optional::isPresent).map(reference -> reference.get().value()).orElse(null), tagOptional.orElse(null));
+        this.itemId = itemOptional.orElse(null);
     }
 
     @Override
     public boolean test(@NotNull ItemStack itemStack) {
-        if (itemStack.isEmpty()) {
-            return false;
-        }
-        if (this.item == null && this.tag == null && itemStack.getItem() == Items.BUCKET) {
-            return true;
-        }
-        if (this.item != null && itemStack.getItem() == this.item
-                || this.tag != null && itemStack.is(this.tag)
-                || this.item == null && this.tag == null && itemStack.getItem() instanceof UniversalBucketItem) {
-            return BucketLibUtil.isEmpty(itemStack);
-        }
-        return false;
+        return IngredientUtil.matchesEmpty(itemStack, this.item, this.itemId, this.tag);
     }
 
     @Override
     @NotNull
     public Stream<Holder<Item>> items() {
         if (this.matchingStacks == null) {
-            ArrayList<Holder<Item>> stacks = new ArrayList<>();
-            if (this.item == null && this.tag == null) {
-                stacks.add(Holder.direct(Items.BUCKET));
-            }
-            BucketLibMod.getRegisteredBuckets().forEach(universalBucketItem -> {
-                Holder<Item> universalBucketItemStack = Holder.direct(universalBucketItem);
-                if (this.item != null && universalBucketItem == this.item
-                        || this.tag != null && universalBucketItemStack.is(this.tag)
-                        || this.item == null && this.tag == null) {
-                    stacks.add(universalBucketItemStack);
-                }
-            });
-            this.matchingStacks = stacks.toArray(new Holder[0]);
+            this.matchingStacks = IngredientUtil.getEmptyItems(this.item, this.itemId, this.tag).toArray(new Holder[0]);
         }
         return Stream.of(this.matchingStacks);
     }
@@ -97,7 +74,7 @@ public class EmptyIngredient implements ICustomIngredient {
 
     public static final MapCodec<EmptyIngredient> CODEC = RecordCodecBuilder.mapCodec(builder ->
             builder.group(
-                    Identifier.CODEC.optionalFieldOf("item").forGetter(i -> Optional.of(BuiltInRegistries.ITEM.getKey(i.item))),
+                    Identifier.CODEC.optionalFieldOf("item").forGetter(i -> Optional.ofNullable(i.itemId)),
                     TagKey.codec(BuiltInRegistries.ITEM.key()).optionalFieldOf("tag").forGetter(i -> Optional.ofNullable(i.tag))
             ).apply(builder, EmptyIngredient::new)
     );
