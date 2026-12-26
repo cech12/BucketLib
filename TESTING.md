@@ -84,7 +84,7 @@ All test names are relative to `bucketlib:`. Every test runs on Fabric and NeoFo
 | Furnace | `furnace/*` | burn times, remainders, wet sponge, hoppers, fuel slot |
 | Fluid API | `fluid_api/*` | other mods reading, filling and draining buckets through the loader API |
 | Recipes | `ingredient/*`, `recipe/*`, `codec/*` | all ingredient types (tags with several entries, public API constructors), crafting remainders, cake recipe, bucket filling recipes, dyeing, repairing, json and network codecs |
-| Fluids of other mods | `modded_fluid/*` | test fluids: own bucket and attributes (temperature, light, gas, name), no bucket, bucket of another fluid, milk bucket, throwing `getBucket()`, incompatible fluid source block |
+| Fluids of other mods | `modded_fluid/*` | test fluids: own bucket and attributes (temperature, light, gas, name), no bucket, bucket of another fluid, milk bucket, throwing `getBucket()`, incompatible fluid source block, fluid of the water tag evaporates in the nether |
 | Resources, setup | `resources/*`, `meta/*` | translations, textures, test buckets, cooking fuel, every test function has an instance, KnownIssues marker, milk fluid of the NeoForge runs |
 
 ### Client game tests
