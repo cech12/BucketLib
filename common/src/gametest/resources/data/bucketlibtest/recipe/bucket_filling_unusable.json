@@ -1,0 +1,10 @@
+{
+  "type": "bucketlib:bucket_filling_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "bucketlibtest:temperature_bucket",
+    "minecraft:echo_shard"
+  ],
+  "filling_type": "fluid",
+  "fluid": "minecraft:lava"
+}

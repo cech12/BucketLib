@@ -106,7 +106,17 @@ public class FabricFluidHelper implements IFluidHelper {
                 return result.stack();
             }
         }
-        return stack;
+        //like vanilla buckets (and NeoForge), a bucket that cannot be used is dropped
+        return DropBehaviour.INSTANCE.drop(source, stack);
+    }
+
+    /** Gives access to the drop of {@link DefaultDispenseItemBehavior#execute}. */
+    private static final class DropBehaviour extends DefaultDispenseItemBehavior {
+        private static final DropBehaviour INSTANCE = new DropBehaviour();
+
+        private ItemStack drop(BlockSource source, ItemStack stack) {
+            return this.execute(source, stack);
+        }
     }
 
     @Override
@@ -202,16 +212,14 @@ public class FabricFluidHelper implements IFluidHelper {
             return new FluidInteractionResult(true, player.getItemInHand(interactionHand).copy());
         }
         Fluid fluid = BucketLibUtil.getFluid(stack);
+        if (fluid == Fluids.EMPTY) {
+            //nothing to place (e.g. milk without milk fluid), otherwise the fluid at the position would be removed
+            return new FluidInteractionResult(false, stack);
+        }
         ServerLevel serverLevel = (level instanceof ServerLevel) ? (ServerLevel) level : null;
         //vaporize
         if (level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos) && fluid.is(FluidTags.WATER)) {
-            int x = pos.getX();
-            int y = pos.getY();
-            int z = pos.getZ();
-            level.playSound(player, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 2.6F + (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.8F);
-            for (int i = 0; i < 8; ++i) {
-                level.addParticle(ParticleTypes.LARGE_SMOKE, (double) x + level.getRandom().nextDouble(), (double) y + level.getRandom().nextDouble(), (double) z + level.getRandom().nextDouble(), 0.0, 0.0, 0.0);
-            }
+            vaporize(player, level, pos);
             return new FluidInteractionResult(true, BucketLibUtil.removeFluid(stack, serverLevel, player));
         }
         //waterlogged Block interaction
@@ -230,6 +238,17 @@ public class FabricFluidHelper implements IFluidHelper {
             }
         }
         return new FluidInteractionResult(false, stack);
+    }
+
+    /** Sound and particles of water that evaporates (like vanilla buckets in the nether). */
+    private static void vaporize(@Nullable Player player, Level level, BlockPos pos) {
+        int x = pos.getX();
+        int y = pos.getY();
+        int z = pos.getZ();
+        level.playSound(player, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.5F, 2.6F + (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.8F);
+        for (int i = 0; i < 8; ++i) {
+            level.addParticle(ParticleTypes.LARGE_SMOKE, (double) x + level.getRandom().nextDouble(), (double) y + level.getRandom().nextDouble(), (double) z + level.getRandom().nextDouble(), 0.0, 0.0, 0.0);
+        }
     }
 
     @Override

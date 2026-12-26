@@ -179,6 +179,7 @@ public class BucketLibUtil {
         }
         if (getItem(itemInstance) instanceof UniversalBucketItem bucket) {
             Fluid fluid = getFluid(itemInstance);
+            //also buckets with an entity: placing releases the entity and keeps the fluid
             return fluid != Fluids.EMPTY
                     && fluid.defaultFluidState().is(BucketLibTags.Fluids.INFINITY_ENCHANTABLE)
                     && bucket.canHoldFluid(fluid);
@@ -230,7 +231,8 @@ public class BucketLibUtil {
     public static Identifier getContent(DataComponentGetter componentGetter) {
         String content = getContentString(componentGetter);
         if (content != null) {
-            return Identifier.parse(content);
+            //invalid ids (e.g. written by commands) are handled as missing content
+            return Identifier.tryParse(content);
         }
         return null;
     }
@@ -300,8 +302,9 @@ public class BucketLibUtil {
 
     public static EntityType<?> getEntityType(DataComponentGetter componentGetter) {
         String content = getEntityTypeString(componentGetter);
-        if (content != null) {
-            return Services.REGISTRY.getEntityType(Identifier.parse(content));
+        Identifier id = content != null ? Identifier.tryParse(content) : null;
+        if (id != null) {
+            return Services.REGISTRY.getEntityType(id);
         }
         return null;
     }
@@ -332,6 +335,11 @@ public class BucketLibUtil {
         ItemStack emptyStack = removeTagContent(itemStack, BucketLib.ENTITY_TYPE_TAG);
         Set<DataComponentType<?>> types = new HashSet<>();
         types.add(DataComponents.BUCKET_ENTITY_DATA);
+        if (containsEntityType(itemStack)) {
+            //picking up an entity replaces the custom name of the bucket with the name of the entity, like vanilla the
+            //emptied bucket has no name
+            types.add(DataComponents.CUSTOM_NAME);
+        }
         //support custom item stack data components
         if (entity instanceof Bucketable bucketable) {
             Fluid bucketFluid = BucketLibUtil.getFluid(itemStack);

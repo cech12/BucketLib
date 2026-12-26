@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import de.cech12.bucketlib.BucketLibMod;
 import de.cech12.bucketlib.util.BucketLibUtil;
+import de.cech12.bucketlib.util.IngredientUtil;
 import de.cech12.bucketlib.util.RegistryUtil;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -46,27 +47,7 @@ public class BlockIngredient implements ICustomIngredient {
 
     @Override
     public boolean test(@NotNull ItemStack itemStack) {
-        if (itemStack.isEmpty()) {
-            return false;
-        }
-        List<RegistryUtil.BucketBlock> bucketBlocks;
-        if (this.block != null) {
-            RegistryUtil.BucketBlock bucketBlock = RegistryUtil.getBucketBlock(this.block);
-            if (bucketBlock == null) {
-                return false;
-            }
-            bucketBlocks = List.of(bucketBlock);
-        } else {
-            bucketBlocks = RegistryUtil.getBucketBlocks().stream().filter(bucketBlock -> bucketBlock.block().defaultBlockState().is(this.tag)).toList();
-        }
-        if (bucketBlocks.isEmpty()) {
-            return false;
-        }
-        RegistryUtil.BucketBlock bucketBlock = bucketBlocks.getFirst();
-        if (itemStack.getItem() == bucketBlock.bucketItem()) {
-            return true;
-        }
-        return BucketLibUtil.getBlock(itemStack) == bucketBlock.block();
+        return IngredientUtil.matchesBlock(itemStack, this.block, this.tag);
     }
 
     @Override
@@ -112,7 +93,7 @@ public class BlockIngredient implements ICustomIngredient {
 
     public static final MapCodec<BlockIngredient> CODEC = RecordCodecBuilder.mapCodec(builder ->
             builder.group(
-                    Identifier.CODEC.optionalFieldOf("block").forGetter(i -> Optional.of(BuiltInRegistries.BLOCK.getKey(i.block))),
+                    Identifier.CODEC.optionalFieldOf("block").forGetter(i -> Optional.ofNullable(i.block).map(BuiltInRegistries.BLOCK::getKey)),
                     TagKey.codec(BuiltInRegistries.BLOCK.key()).optionalFieldOf("tag").forGetter(i -> Optional.ofNullable(i.tag))
             ).apply(builder, BlockIngredient::new)
     );
