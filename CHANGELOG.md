@@ -3,10 +3,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) and this project adheres to [this versioning scheme](https://gist.github.com/cech12/69319028e88c50349a6b044000a6607b).
 
-## [Unreleased]
+## [26.4-5.4.0.0] - 2026-12-27
 ### Changed
 - updated to Minecraft 26.4 and 26.4.1 (Fabric 0.169.4+26.4, NeoForge 26.4.0.34-beta)
 
+## [26.3-5.3.0.2] - 2026-12-26
 ### Fixed
 - Fluids without block (e.g. gases of other mods) were lost and removed the water or plant at the position when a bucket or dispenser tried to place them (Fabric) #140
 - The model of buckets with a fluid was created again for each frame, which needed more and more memory #131
